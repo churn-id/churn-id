@@ -34,8 +34,11 @@ skips section 1, which from the second release on runs before the pass,
 and in section 3, step 4's check that the menu has none of the debug
 build's tests.
 
-Build the coverage build in a fresh worktree of the commit, so that no
-change or leftover in your own checkout gets into it. From your checkout,
+The pass and the run after it test the same commit: the one that the draft
+release names, which the Release workflow made first
+([CONTRIBUTING.md](../CONTRIBUTING.md#releases)). Build the coverage build
+in a fresh worktree of that commit, so that no change or leftover in your
+own checkout gets into it. From your checkout,
 with the JDK set as [CONTRIBUTING.md](../CONTRIBUTING.md#building) says:
 
 ```sh
@@ -50,9 +53,9 @@ pass begins with the coverage build freshly installed: first uninstall the
 app if the phone has it, without keeping its data. Then check that the app
 is CI's build of the commit: About, in its menu, shows the SHA-256 of its
 APK's files apart from `META-INF`, where signing can put files that differ
-from computer to computer. The Build workflow's run for the commit on
-`main` shows the SHA-256 of CI's coverage build in its summary, under
-Coverage build. If the two differ, find out why before the pass.
+from computer to computer. The draft release's notes give the SHA-256 of
+CI's coverage build of the commit. If the two differ, find out why before
+the pass.
 
 Each switch between builds still uninstalls the app and installs the
 coverage build again, since the steps after it expect the app's data to
@@ -93,7 +96,7 @@ one.
   ([CONTRIBUTING.md](../CONTRIBUTING.md#releases)). For a full run, also
   the debug build of the same commit, from `./gradlew assembleDebug`. A
   coverage pass needs only the coverage build, from a worktree of the
-  commit ([Coverage pass](#coverage-pass)).
+  draft's commit ([Coverage pass](#coverage-pass)).
 - For the upgrade, the phone with the previous release, installed from an
   APK signed with the same key, and its data.
 - A Mudi 7 with a firmware that `TESTED_PLATFORMS` lists, with GL's

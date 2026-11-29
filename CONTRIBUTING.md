@@ -212,8 +212,11 @@ APK that the sign job signed.
    shows for it, and the one that About shows for CI's coverage build of the
    same commit. For anyone but the repository's owner, the workflow skips
    its jobs.
-3. Run the release tests in [docs/release-tests.md](docs/release-tests.md)
-   with that APK.
+3. Run the release tests in [docs/release-tests.md](docs/release-tests.md):
+   where a coverage pass is due, it comes first, with the coverage build of
+   the draft's commit, and then the run with the draft's APK. If the app
+   needs a fix, delete the draft and start again from step 2 once the fix
+   has merged.
 4. Publish the draft, which creates the tag. F-Droid builds each version
    from its tag, once Churn is in F-Droid's repository.
 
