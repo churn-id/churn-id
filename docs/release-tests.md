@@ -78,9 +78,10 @@ shows as missed is code that no test reaches, and the code that it alone
 shows as reached only ever runs against the unit tests' simulated router.
 Each report is a folder in `android/app/build/reports/jacoco/`, which opens
 at `html/index.html`. Zip both folders along with the files that the run
-shared, and attach the zip to the run's issue. The files hold nothing but
-JaCoCo's counts, and with them anyone can make the reports of the commit
-again. Then `git worktree remove ~/churn-pass` deletes the worktree.
+shared, and attach the zip to the run's issue; the release gets it too
+(Results). The files hold nothing but JaCoCo's counts, and with them anyone
+can make the reports of the commit again. Then
+`git worktree remove ~/churn-pass` deletes the worktree.
 
 JaCoCo matches the counts to the classes by their checksums, so the reports
 need the classes as the coverage build compiled them: from its worktree,
@@ -432,6 +433,14 @@ linked there, and after a fix, the steps it affects run again. The release
 waits until the run has passed, or until the run's issue says why a failure
 doesn't hold it up. Claims that the run confirmed for the first time become
 *verified* in router-tests.md, and their status names the run's issue.
+
+Once the runs have passed, the draft's notes sum them up, after the
+SHA-256s at their start: which runs there were, each with its issue and
+result, and for a coverage pass, the share of the app's lines that it
+reached, without and with the unit tests. The coverage pass's zip goes on
+the draft as `coverage-<versionName>.zip`, a name that nobody takes for the
+app. The issues stay the record of the runs, since a draft that a failure
+ends is deleted along with its notes.
 
 Leave the release build installed with its data, so that the next run's
 upgrade starts from it.

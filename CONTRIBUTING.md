@@ -217,8 +217,10 @@ APK that the sign job signed.
    the draft's commit, and then the run with the draft's APK. If the app
    needs a fix, delete the draft and start again from step 2 once the fix
    has merged.
-4. Publish the draft, which creates the tag. F-Droid builds each version
-   from its tag, once Churn is in F-Droid's repository.
+4. Add the summary of the release tests and the coverage pass's zip to the
+   draft, as the Results of release-tests.md say. Then publish the draft,
+   which creates the tag. F-Droid builds each version from its tag, once
+   Churn is in F-Droid's repository.
 
 F-Droid's listing shows the screenshots in
 `fastlane/metadata/android/en-US/images/phoneScreenshots/`, named `1.png`,
