@@ -353,7 +353,7 @@ At the first swap of a run, also:
    put the adapter card in, then restart the phone and open the app: it
    shows step 2 (C10).
 2. Switch the router on without the phone's cable, and switch the VPN off
-   in GL's web interface. Then plug the cable in: step 3 stops while the
+   on the router's screen. Then plug the cable in: step 3 stops while the
    card is still off, saying that the VPN is switched off (W12). Delete the
    VPN and tap Try again: step 3 stops again (W9). Set the VPN up again
    from its configuration file.
