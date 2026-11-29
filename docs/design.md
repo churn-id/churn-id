@@ -1182,7 +1182,9 @@ CI also builds every commit with F-Droid's tools (CONTRIBUTING.md,
 "Building"). About shows the SHA-256 of the files in the app's APK apart
 from `META-INF`, where the signature can go, and each GitHub release's notes
 give it, so that users can check from the phone that the app they run is
-the build of the release's commit.
+the build of the release's commit. The notes also give the SHA-256 that
+About shows for the coverage build of the commit, which our coverage passes
+test with.
 
 Because of its reach, Google Play is an obvious further choice. However,
 since Churn helps the user do something that is illegal in some
