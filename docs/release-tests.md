@@ -236,10 +236,11 @@ At the first swap of a run, also:
 
 ### Swap 1: the first swap, a normal SIM card as a travel card
 
-1. With both trays empty and airplane mode on, turn the Enhanced Kill
-   Switch off and enable GL's pre-installed profile on the built-in eSIM,
-   both in GL's web interface. Tap Refresh: the router screen warns about
-   the profile.
+1. With both trays empty and airplane mode on, enable GL's pre-installed
+   profile on the built-in eSIM in GL's web interface. Tap Refresh: the
+   router screen warns about the profile. The Enhanced Kill Switch is off,
+   since deleting the VPN in First use turned it off, so step 3 turns it
+   on (K8).
 2. Swap the SIM card. Step 1 says that steps 1 to 3 may run at home or at
    work, as the router has its factory IMEIs (W5). Lock the phone on step
    1's screen and unlock it a minute later. Tick that "Power On with
