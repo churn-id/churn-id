@@ -34,11 +34,23 @@ jobs:
           APK_SHA256: ${{ needs.build.outputs.apk-sha256 }}
         run: echo "$APK_SHA256  apk/app-release.apk" | sha256sum --strict -c
 
+      # The notes begin, under "Checking the APK", with the SHA-256 that About
+      # shows, of the APK's files apart from META-INF, as the Coverage build
+      # job (build.yml) hashes the coverage build, so that users can check
+      # their install against it.
+      # They also give that job's hash, which a coverage pass of the draft's
+      # commit checks its own build against (release-tests.md). GitHub shows
+      # the APK file's own SHA-256 next to it.
       - name: Draft a release with the signed APK
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          COVERAGE_SHA256: ${{ needs.build.outputs.coverage-sha256 }}
         run: |
+          if [ -z "$COVERAGE_SHA256" ]; then
+            echo "::error::The Build workflow gave no SHA-256 of the coverage build."
+            exit 1
+          fi
           aapt2=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/aapt2
           version=$("$aapt2" dump badging apk/app-release.apk | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
           if [ -z "$version" ]; then
@@ -46,6 +58,13 @@ jobs:
             exit 1
           fi
           mv apk/app-release.apk "apk/churn-$version.apk"
+          dir=$(mktemp -d)
+          unzip -q -d "$dir" "apk/churn-$version.apk" -x 'META-INF/*'
+          sha256=$( (cd "$dir" && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum) | sha256sum)
+          sha256=$(echo "${sha256%% *}" | sed 's/.\{8\}/& /g; s/ $//')
+          notes="## Checking the APK
+
+          About, in Churn's menu, shows the SHA-256 of the files in its APK apart from META-INF. For this release, it is \`$sha256\`. For the coverage build of the same commit, which our coverage passes test with, it is \`$COVERAGE_SHA256\`."
           # The tag comes into being when the draft is published.
           gh release create "v$version" --draft --target "$GITHUB_SHA" --title "Churn $version" \
-            --generate-notes "apk/churn-$version.apk"
+            --notes "$notes" --generate-notes "apk/churn-$version.apk"

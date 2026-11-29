@@ -34,31 +34,28 @@ skips section 1, which from the second release on runs before the pass,
 and in section 3, step 4's check that the menu has none of the debug
 build's tests.
 
-Build the coverage build in a fresh worktree of the commit, so that no
-change or leftover in your own checkout gets into it, and check it against
-CI's build of the commit. From your checkout, with the JDK set as
-[CONTRIBUTING.md](../CONTRIBUTING.md#building) says:
+The pass and the run after it test the same commit: the one that the draft
+release names, which the Release workflow made first
+([CONTRIBUTING.md](../CONTRIBUTING.md#releases)). Build the coverage build
+in a fresh worktree of that commit, so that no change or leftover in your
+own checkout gets into it. From your checkout,
+with the JDK set as [CONTRIBUTING.md](../CONTRIBUTING.md#building) says:
 
 ```sh
 git worktree add ~/churn-pass <commit>
 cp android/local.properties ~/churn-pass/android/  # if you have one
 cd ~/churn-pass/android
 ./gradlew assembleDebug -Pcoverage
-dir=$(mktemp -d)
-unzip -q -d "$dir" app/build/outputs/apk/debug/app-debug.apk -x 'META-INF/*'
-(cd "$dir" && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum) |
-  sha256sum
 ```
-
-The last command prints the SHA-256 of the APK's files apart from
-`META-INF`, where signing can put files that differ from computer to
-computer. The Build workflow's run for the commit on `main` shows the
-SHA-256 of its coverage build in its summary, under Coverage build. If the
-two differ, find out why before the pass.
 
 The app keeps adding to its coverage file until its data is deleted, so the
 pass begins with the coverage build freshly installed: first uninstall the
-app if the phone has it, without keeping its data.
+app if the phone has it, without keeping its data. Then check that the app
+is CI's build of the commit: About, in its menu, shows the SHA-256 of its
+APK's files apart from `META-INF`, where signing can put files that differ
+from computer to computer. The draft release's notes give the SHA-256 of
+CI's coverage build of the commit. If the two differ, find out why before
+the pass.
 
 Each switch between builds still uninstalls the app and installs the
 coverage build again, since the steps after it expect the app's data to
@@ -81,9 +78,10 @@ shows as missed is code that no test reaches, and the code that it alone
 shows as reached only ever runs against the unit tests' simulated router.
 Each report is a folder in `android/app/build/reports/jacoco/`, which opens
 at `html/index.html`. Zip both folders along with the files that the run
-shared, and attach the zip to the run's issue. The files hold nothing but
-JaCoCo's counts, and with them anyone can make the reports of the commit
-again. Then `git worktree remove ~/churn-pass` deletes the worktree.
+shared, and attach the zip to the run's issue; the release gets it too
+(Results). The files hold nothing but JaCoCo's counts, and with them anyone
+can make the reports of the commit again. Then
+`git worktree remove ~/churn-pass` deletes the worktree.
 
 JaCoCo matches the counts to the classes by their checksums, so the reports
 need the classes as the coverage build compiled them: from its worktree,
@@ -99,7 +97,7 @@ one.
   ([CONTRIBUTING.md](../CONTRIBUTING.md#releases)). For a full run, also
   the debug build of the same commit, from `./gradlew assembleDebug`. A
   coverage pass needs only the coverage build, from a worktree of the
-  commit ([Coverage pass](#coverage-pass)).
+  draft's commit ([Coverage pass](#coverage-pass)).
 - For the upgrade, the phone with the previous release, installed from an
   APK signed with the same key, and its data.
 - A Mudi 7 with a firmware that `TESTED_PLATFORMS` lists, with GL's
@@ -424,8 +422,8 @@ In a full run, at the same place, once the router is off after swap 5:
 - README.md's status line and its firmware version, which
   `TESTED_PLATFORMS` lists, and the status line of design.md fit the
   release.
-- About, in the app's menu, shows the release's version, and its links
-  open in the browser.
+- About, in the app's menu, shows the release's version and the SHA-256
+  that the draft release's notes give, and its links open in the browser.
 
 ## Results
 
@@ -435,6 +433,14 @@ linked there, and after a fix, the steps it affects run again. The release
 waits until the run has passed, or until the run's issue says why a failure
 doesn't hold it up. Claims that the run confirmed for the first time become
 *verified* in router-tests.md, and their status names the run's issue.
+
+Once the runs have passed, the draft's notes sum them up under "Release
+tests", after "Checking the APK" at their start: which runs there were,
+each with its issue and result, and for a coverage pass, the share of the
+app's lines that it reached, without and with the unit tests. The coverage
+pass's zip goes on the draft as `coverage-<versionName>.zip`, a name that
+nobody takes for the app. The issues stay the record of the runs, since a
+draft that a failure ends is deleted along with its notes.
 
 Leave the release build installed with its data, so that the next run's
 upgrade starts from it.
