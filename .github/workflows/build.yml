@@ -102,19 +102,22 @@ jobs:
           echo "aab=$(sha256sum < bundle/release/app-release.aab | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
           echo "apk=$(sha256sum < apk/release/app-release-unsigned.apk | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
+      # Anyone signed in to GitHub can download a public repository's
+      # artifacts, so ours last a day: long enough for the jobs that use them
+      # and to look into a failure. A release keeps its APK on its release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: churn-release-aab-unsigned
           path: android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: churn-release-apk-unsigned
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
   router-scripts:
     name: Router scripts
@@ -325,14 +328,14 @@ jobs:
           name: churn-release-aab
           path: bundle/app-release.aab
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: churn-release-apk
           path: apk/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 1
 
   fdroid:
     name: F-Droid build
@@ -422,7 +425,7 @@ jobs:
           name: churn-fdroid-apk-unsigned
           path: fdroid/*.apk
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 1
 
   fdroid-signature:
     name: Our signature on F-Droid's build
