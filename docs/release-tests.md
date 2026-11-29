@@ -161,8 +161,9 @@ tiers 2 and 3 require:
    test, with the RF meter next to the router (B8), in the order of the
    menu, as router-tests.md describes.
 3. Over SSH from the computer, run `sh /etc/churn/restore.sh`, as
-   `README.txt` in Churn's folder says to do without the app. It ends with
-   the line that the factory IMEIs are back (F12).
+   `README.txt` in Churn's folder says to do without the app. Its last line
+   begins with "The factory IMEIs are back:" and ends with "Airplane mode
+   is on." (F12).
 
 ## 3. First use
 
