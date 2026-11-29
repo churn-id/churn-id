@@ -161,8 +161,9 @@ tiers 2 and 3 require:
    test, with the RF meter next to the router (B8), in the order of the
    menu, as router-tests.md describes.
 3. Over SSH from the computer, run `sh /etc/churn/restore.sh`, as
-   `README.txt` in Churn's folder says to do without the app. It ends with
-   the line that the factory IMEIs are back (F12).
+   `README.txt` in Churn's folder says to do without the app. Its last line
+   begins with "The factory IMEIs are back:" and ends with "Airplane mode
+   is on." (F12).
 
 ## 3. First use
 
@@ -172,9 +173,7 @@ meets the router as a new one:
 1. The intro shows the legal notice and the rules. Rules, on the Connect
    and router screens, shows them again later.
 2. With Churn's Network permission off, Connect fails with a message that
-   asks for the permission (C4). Turn it on again. Leave Churn's Nearby
-   devices permission as it was installed, "Allowed to keep app working":
-   disabled, connecting never succeeds (design.md, section 3).
+   asks for the permission (C4). Turn it on again.
 3. The router's key shows with a fingerprint that
    `ssh-keyscan 192.168.8.1 | ssh-keygen -lf -` on the computer also
    prints.
@@ -188,7 +187,7 @@ meets the router as a new one:
    VPN up again from its configuration file. Then turn the router's Wi-Fi
    on in GL's web interface and tap Refresh: the router screen warns that
    it is on, and its swap button stays on (U12, U13). Turn Wi-Fi off again
-   and tap Refresh: the warning is gone.
+   on the router's screen and tap Refresh: the warning is gone.
 6. Forget this router: the next connection shows the key again and asks
    for the password. Type a wrong one first: the app says that the router
    refused it. Then type the right one.
@@ -237,10 +236,11 @@ At the first swap of a run, also:
 
 ### Swap 1: the first swap, a normal SIM card as a travel card
 
-1. With both trays empty and airplane mode on, turn the Enhanced Kill
-   Switch off and enable GL's pre-installed profile on the built-in eSIM,
-   both in GL's web interface. Tap Refresh: the router screen warns about
-   the profile.
+1. With both trays empty and airplane mode on, enable GL's pre-installed
+   profile on the built-in eSIM in GL's web interface. Tap Refresh: the
+   router screen warns about the profile. The Enhanced Kill Switch is off,
+   since deleting the VPN in First use turned it off, so step 3 turns it
+   on (K8).
 2. Swap the SIM card. Step 1 says that steps 1 to 3 may run at home or at
    work, as the router has its factory IMEIs (W5). Lock the phone on step
    1's screen and unlock it a minute later. Tick that "Power On with
@@ -353,7 +353,7 @@ At the first swap of a run, also:
    put the adapter card in, then restart the phone and open the app: it
    shows step 2 (C10).
 2. Switch the router on without the phone's cable, and switch the VPN off
-   in GL's web interface. Then plug the cable in: step 3 stops while the
+   on the router's screen. Then plug the cable in: step 3 stops while the
    card is still off, saying that the VPN is switched off (W12). Delete the
    VPN and tap Try again: step 3 stops again (W9). Set the VPN up again
    from its configuration file.
