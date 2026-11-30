@@ -288,13 +288,13 @@ repository has no separate router component.
 - **Deleted by a restore.** Once the restore script has undone everything
   else, it deletes the folder, itself included, and the folder's line in
   `/etc/sysupgrade.conf`. It still runs to its end, since the shell reads
-  it from the file it opened (verified with BusyBox 1.36.1 on a PC). The
-  flash then keeps none of Churn's files, which matters when the router
-  goes to someone else, and the app treats it as a new router: it offers
-  setup, which turns GL's log off again, rather than a router screen that
-  warns about the log the restore turned back on. Setup reads the factory
-  IMEIs from the modem, which has them back. A restore that stops earlier
-  keeps the folder, so it can run again.
+  it from the file it opened (verified with BusyBox 1.36.1 on a PC and on
+  our router). The flash then keeps none of Churn's files, which matters
+  when the router goes to someone else, and the app treats it as a new
+  router: it offers setup, which turns GL's log off again, rather than a
+  router screen that warns about the log the restore turned back on. Setup
+  reads the factory IMEIs from the modem, which has them back. A restore
+  that stops earlier keeps the folder, so it can run again.
 - **Zero files outside the folder.** The zero files (section 7) take about
   2.4 GB, so they stay out of `/etc/churn/`. In it, an upgrade that keeps
   settings would copy them with the folder, and anything that reads all of
@@ -303,7 +303,8 @@ repository has no separate router component.
   router's own files but outside them, and the folder links to them as
   `zeros`, next to the README that explains them. `du`, `grep -r`, `cp` and
   the `find` and `tar` that an upgrade runs take only the link (verified
-  with BusyBox 1.36.1 on a PC). Other places among the router's own files
+  with BusyBox 1.36.1 on a PC, and for `du` and the upgrade's list of
+  files on our router). Other places among the router's own files
   are no better: `/root` is the user's home, `/opt` often holds external
   storage, and `/tmp` and `/var` are in RAM.
 - **Updated with the app.** At every connection the app rewrites the README
@@ -538,9 +539,9 @@ goes when the swap ends or is canceled.
   shut down, or the cable came out, which the app can't tell apart. The step
   lists how many seconds after the shutdown command the router left, and the
   next step's text still says to wait until the router is off before
-  unplugging the cable, as it may still be on for a while after leaving it.
-  Whether the phone loses the network only once the router is off is still
-  to be measured (B5).
+  unplugging the cable, as it may still be on for a while after leaving it:
+  the network went 7 to 9 s after the command, and the router's screen
+  stayed on for several seconds more (B5).
 - If the cable comes out while the app works on the router, the app ends
   its connection at once and says so. Otherwise a command would wait for
   an answer until its timeout, minutes for some.
@@ -649,16 +650,17 @@ goes when the swap ends or is canceled.
   the app makes sure the Enhanced Kill Switch is on, Churn's firewall
   rules are in place and GL's connection check is off for the SIM (rule
   5). Each takes a reload: of the network, of the firewall, or of the
-  check, whose restart reloads the network too. Their effect on the modem
-  is untested, so the app does them while slot 2 is on the built-in eSIM
-  and then checks that the radio is still off. It leaves each
-  tunnel's own Kill Switch as it is, since the Enhanced Kill Switch blocks
-  that traffic too (section 10). Setup leaves all three alone: until the
-  first swap the router still uses the card it had before Churn, with its
-  factory IMEIs, so there is nothing for them to keep apart yet, and the
-  router reaches the internet as before while the user tries the app. The
-  router screen warns while GL's system log goes to the flash and, once
-  step 3 has recorded a card, while the switch is off, the rules are
+  check, whose restart reloads the network too. None of them dropped the
+  cable or turned the radio on, and the RF meter showed nothing (verified),
+  but another firmware may differ, so the app does them while slot 2 is on
+  the built-in eSIM and then checks that the radio is still off. It leaves
+  each tunnel's own Kill Switch as it is, since the Enhanced Kill Switch
+  blocks that traffic too (section 10). Setup leaves all three alone: until
+  the first swap the router still uses the card it had before Churn, with
+  its factory IMEIs, so there is nothing for them to keep apart yet, and
+  the router reaches the internet as before while the user tries the app.
+  The router screen warns while GL's system log goes to the flash and,
+  once step 3 has recorded a card, while the switch is off, the rules are
   missing or the check is on. Step 3 puts all three in place before it
   records a card, so until then the warnings would only announce what
   step 3 does anyway.
@@ -838,16 +840,17 @@ IMEIs:
 
 Choices and their effects:
 
-- The restore script puts the log setting back (section 5), but what the
-  app deleted, the old cards' settings included, doesn't come back.
+- The restore script puts the log setting back (section 5), and GL writes
+  the log's file again (verified), but what the app deleted, the old
+  cards' settings included, doesn't come back.
 - A card used again after a clearing has lost its settings, so GL treats
   it as new. It searches for a working APN once, trying the APNs it knows
   for the card's network until one works, and saves that one again
-  (verified with the built-in eSIM's profile). An APN or PIN typed in by
+  (verified). An APN or PIN typed in by
   hand has to be typed in again. Rule 8 makes this rare.
 - At step 3 the card files may name no card at all until GL records the
   new card when it goes online. GL treats a card it hasn't seen as new
-  anyway, so this changes nothing for it (inferred).
+  anyway, so this changes nothing for it (verified).
 - The router's clock doesn't need the log. At power-on it resumes from the
   router's last write to `/etc`, and GL writes other files there every
   minute (verified with the SIM online; see "The router's own traffic"
@@ -1230,13 +1233,11 @@ Hardware, other:
   may override them. If it can, Wi-Fi would tie nothing across swaps, and
   rule 4 could allow it after a swap, away from places the user returns
   to.
-- Does GL's firmware write its log file again once the restore script has
-  put the setting back? The app turns it off the same way, which worked
-  (section 7).
 - Does GL turn its connection check back on for the SIM by itself, for
-  example at a slot switch, from its multi-WAN page or at a firmware
-  upgrade that keeps settings? Step 3 turns it off again, and the router
-  screen warns while it is on (section 7).
+  example from its multi-WAN page or at a firmware upgrade that keeps
+  settings? Slot switches, power-ons and going online left it off
+  (verified). Step 3 turns it off again, and the router screen warns
+  while it is on (section 7).
 
 Design:
 
