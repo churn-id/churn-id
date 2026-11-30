@@ -15,16 +15,15 @@ swapped it out. A place card is a new card for one place you return to,
 other than home and work, and you use it there on every visit and nowhere
 else.
 
-Each rule closes a way to tie cards together, or to the user, that new
-IMEIs leave open: a place, a device, account or identifier that goes along
-from one card to the next, a name, or the timing of a swap (design.md,
+Each rule closes a way to tie cards together, or to you, that new IMEIs
+leave open: a place, a device, account or identifier that goes along from
+one card to the next, a name, or the timing of a swap (design.md,
 section 1). Rules 1 to 8 allow no compromise: breaking one ties cards
-together or to the user, whatever the others do. Rules 9 and 10 keep the
-user's name off the cards and off the VPN account that sees them all. That
-matters as much, but the law, or the ways the user can pay, don't always
-allow it, so they apply wherever the user can. Rules 11 to 13 make it harder
-still to tie cards together or to the user, and rule 11 says what to do when
-it can't be followed.
+together or to you, whatever the others do. Rules 9 and 10 keep your name
+off the cards and off the VPN account that sees them all. That matters as
+much, but the law, or the ways you can pay, don't always allow it, so they
+apply wherever you can. Rules 11 to 13 make it harder still to tie cards
+together or to you, and rule 11 says what to do when it can't be followed.
 
 Always follow these rules:
 
@@ -34,17 +33,16 @@ Always follow these rules:
 
    Why: a router with a card registers wherever it is switched on, even in
    airplane mode, while one without a card stays silent (design.md,
-   section 6). A place the user returns to points to them, so a card that
-   registers there is tied to the user and to every other card used there.
-   Switching off before arriving keeps the router from ever registering
-   there.
+   section 6). A place you return to points to you, so a card that registers
+   there is tied to you and to every other card used there. Switching off
+   before arriving keeps the router from ever registering there.
 
-   Home and work point to the user most directly, and a phone with a SIM is
+   Home and work point to you most directly, and a phone with a SIM is
    usually on there, right next to any card, so no card is used there. At
-   other places the user returns to, a place card is allowed: it ties only
-   the visits to its own place, where the user would otherwise go online
-   with their phone, whose SIM would tie those visits to the user and to
-   everywhere else they go.
+   other places you return to, a place card is allowed: it ties only the
+   visits to its own place, where you would otherwise go online with your
+   phone, whose SIM would tie those visits to you and to everywhere else you
+   go.
 
 2. Before you leave home or work with the router, remove the SIM card or
    disable the eSIM profile in every phone, tablet, watch or laptop you
@@ -142,28 +140,28 @@ Always follow these rules:
    Why: steps 1 to 3 never show the new card: it stays off until step 3 has
    written its IMEIs, and first registers at step 4's power-on (design.md,
    sections 4 and 7). What they can show is the old card. When the swap
-   starts right after the user is done with that card, the router is still
-   on, so step 1 needs no power-on. In step 2, the user switches the router
-   on again where step 1 ran. Slot 2 is then on the built-in eSIM, so only
-   the eSIM's short bursts go out. These likely carry no IMEI; if they do,
-   which only 3G would allow, they carry the old card's, which show nothing
-   new where that card was just in use (design.md, section 4). So steps 1 to
-   3 may run wherever the user was using the old card, a place card's own
-   place included. At the first swap, that can be home or work, if the
-   router was used there before Churn.
+   starts right after you're done with that card, the router is still on, so
+   step 1 needs no power-on. In step 2, you switch the router on again where
+   step 1 ran. Slot 2 is then on the built-in eSIM, so only the eSIM's short
+   bursts go out. These likely carry no IMEI; if they do, which only 3G
+   would allow, they carry the old card's, which show nothing new where that
+   card was just in use (design.md, section 4). So steps 1 to 3 may run
+   wherever you were using the old card, a place card's own place included.
+   At the first swap, that can be home or work, if the router was used there
+   before Churn.
 
-   If the user switched the router off without starting the swap, for
-   example because they forgot, step 1 needs a power-on, and a card in the
-   router registers at every power-on, on any network (design.md,
-   section 6). With the old card still in, the swap's place and time would
-   be that card's last sighting, and the new card's start would have to keep
-   away from that as well. With the old card out, that power-on emits
-   nothing (design.md, section 6), which leaves only step 2's bursts. Those
-   could carry the old card's IMEIs only if a 3G network asks for them, and
-   even then they show only the old card. Away from the places that point to
-   the user, that only adds a sighting to the old card's history, and the
-   new card's later start elsewhere keeps the two apart. Sending users back
-   to where the old card may be used would be safer still, but few would go.
+   If you switched the router off without starting the swap, for example
+   because you forgot, step 1 needs a power-on, and a card in the router
+   registers at every power-on, on any network (design.md, section 6). With
+   the old card still in, the swap's place and time would be that card's
+   last sighting, and the new card's start would have to keep away from that
+   as well. With the old card out, that power-on emits nothing (design.md,
+   section 6), which leaves only step 2's bursts. Those could carry the old
+   card's IMEIs only if a 3G network asks for them, and even then they show
+   only the old card. Away from the places that point to you, that only adds
+   a sighting to the old card's history, and the new card's later start
+   elsewhere keeps the two apart. Going back to where the old card may be
+   used would be safer still, but few would.
 
    Step 4's power-on is the new card's first sighting. Where and when the
    old card went quiet, one Mudi 7 IMEI stopping and another starting would
@@ -175,16 +173,16 @@ Always follow these rules:
    run out of new cards, keep using the current one until you get a new
    one.
 
-   Why: a travel card put back in brings back its IMSI and ICCID, which
-   ties its earlier use to today, and an eSIM adapter card brings back its
-   EID as well (rule 6). The router records only the current card, so the
-   old card also gets new IMEIs, which shows its issuer that the IMEI was
-   rewritten (design.md, section 4). Keeping the current card ties nothing
-   new, which makes it the fallback. A used travel card found with the user
-   ties them to its whole history, so it is destroyed: cut through the chip,
-   and for an eSIM adapter card the adapter goes too, since its EID ties its
-   profiles together (rule 6). A place card is the one card that goes back
-   in, at its own place only (rule 1).
+   Why: a travel card put back in brings back its IMSI and ICCID, which ties
+   its earlier use to today, and an eSIM adapter card brings back its EID as
+   well (rule 6). The router records only the current card, so the old card
+   also gets new IMEIs, which shows its issuer that the IMEI was rewritten
+   (design.md, section 4). Keeping the current card ties nothing new, which
+   makes it the fallback. A used travel card found with you ties you to its
+   whole history, so it is destroyed: cut through the chip, and for an eSIM
+   adapter card the adapter goes too, since its EID ties its profiles
+   together (rule 6). A place card is the one card that goes back in, at its
+   own place only (rule 1).
 
 Without these rules, your cards can be tied to your name, so follow them
 wherever you can:
@@ -195,12 +193,11 @@ wherever you can:
    Why: a card registered to a name ties every IMEI it is used with, and
    every place, to that name. Churn can't undo that.
 
-   Where every card must be registered, the user may still be able to
-   buy a profile for an eSIM adapter card from a provider abroad that
-   asks for no ID, and pay for it in a way that isn't tied to a name,
-   such as Monero (rule 10). As for rewriting IMEIs, these documents
-   don't say where that is legal. The route brings links of its own
-   (inferred):
+   Where every card must be registered, you may still be able to buy a
+   profile for an eSIM adapter card from a provider abroad that asks for no
+   ID, and pay for it in a way that isn't tied to a name, such as Monero
+   (rule 10). As for rewriting IMEIs, these documents don't say where that
+   is legal. The route brings links of its own (inferred):
 
    - The provider's server learns the adapter card's EID when it
      downloads the profile (rule 6), and it sees the IP address the
@@ -212,10 +209,10 @@ wherever you can:
      the swap instead.
    - An account or email address used for more than one purchase ties
      the profiles bought with it to each other, and so their cards.
-   - An adapter card's seller may record which cards it sent to whom,
-     and which in one order. Paying for them in a way that isn't tied to
-     a name keeps that record from leading to the user, and separate
-     orders keep it from tying the cards to each other.
+   - An adapter card's seller may record which cards it sent to whom, and
+     which in one order. Paying for them in a way that isn't tied to a name
+     keeps that record from leading to you, and separate orders keep it from
+     tying the cards to each other.
 
 10. Pay for your cards and the VPN in a way that isn't tied to your name.
 
