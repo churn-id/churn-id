@@ -93,8 +93,7 @@ Churn makes sense for you if you've done the first four and don't want
 your carrier's records to add up to a location history that leads back to
 you. If you haven't,
 start there: it protects you more than Churn can, and Churn can't make up
-for it. Either way, Churn needs you to follow the rules below; it doesn't
-work on its own.
+for it.
 
 ## What you need
 
