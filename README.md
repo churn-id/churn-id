@@ -85,17 +85,15 @@ Roughly from larger to smaller, the pieces are:
    Where SIMs must be registered, you may still be able to buy a profile
    for an eSIM adapter card from a provider abroad that asks for no ID
    and takes Monero, such as [Silent Link](https://silent.link/) or
-   [nadanada](https://nadanada.me/). The
-   [design document](docs/design.md#8-usage-rules) says what to watch out
-   for, under rule 9.
+   [nadanada](https://nadanada.me/). The [rules](docs/rules.md) say what
+   to watch out for, under rule 9.
 5. **Your router's device numbers.** This is the piece Churn handles.
 
 Churn makes sense for you if you've done the first four and don't want
 your carrier's records to add up to a location history that leads back to
 you. If you haven't,
 start there: it protects you more than Churn can, and Churn can't make up
-for it. Either way, Churn needs you to follow the rules below; it doesn't
-work on its own.
+for it.
 
 ## What you need
 
@@ -130,60 +128,10 @@ if it has the same certificate.
 
 ## Rules
 
-Each card's network records where and when the card was used. Churn's new
-IMEIs keep these records apart, and the rules keep everything else from
-tying them to each other or to you.
-
-A card here is a normal SIM card or an eSIM adapter card, and Churn knows
-two kinds. A travel card is used on the go and never again once you've
-swapped it out. A place card is a new card for one place you return to,
-other than home and work, and you use it there on every visit and nowhere
-else.
-
-Always follow these rules:
-
-1. Switch the router off before you get home, to work or to any other place
-   you return to, and keep it switched off or without a card there. The only
-   exception is a place card at its own place.
-2. Before you leave home or work with the router, remove the SIM card or
-   disable the eSIM profile in every phone, tablet, watch or laptop you
-   carry, and keep it that way until you're back home or at work.
-3. Use the router only with devices that run Linux, or an Android system
-   built for privacy, such as GrapheneOS. That rules out Windows, macOS,
-   iPhones, iPads, Chromebooks and the Android that most phones and
-   tablets come with.
-4. Connect to the router by cable only, and keep its Wi-Fi off.
-5. Send all traffic through the router's VPN, and don't use the router
-   without it.
-6. Put cards only into the SIM 2 tray, never put a second profile on an
-   eSIM adapter card, and don't use the router's built-in eSIM.
-7. Start each swap right after you're done with the old card, before you
-   switch the router off. If you've switched it off already, take the old
-   card out before you switch it on again, and start the swap well away from
-   home, work and any other place you return to. Switch the new card on
-   later, and somewhere else.
-8. Once you've swapped out a travel card, destroy it away from home. If you
-   run out of new cards, keep using the current one until you get a new
-   one.
-
-Without these rules, your cards can be tied to your name, so follow them
-wherever you can:
-
-<!-- markdownlint-disable MD029 -->
-9. Use cards that aren't registered to your name.
-10. Pay for your cards and the VPN in a way that isn't tied to your name.
-
-For maximum privacy, also follow these rules where you can:
-
-11. Get each new card from a different provider than the last one and than
-    your place cards. If you can't, start using it somewhere else and some
-    days after you stopped using the last one.
-12. Vary when you swap cards, and where you switch the radio on and off.
-13. Block the SIM 1 tray, for example with a drop of hot glue.
-<!-- markdownlint-enable MD029 -->
-
-The reasons for each rule are in the
-[design document](docs/design.md#8-usage-rules).
+Churn only protects you if you follow its rules every time. Read them in
+[rules.md](docs/rules.md), each with its reason, before your first swap.
+The app shows them too, when you first start it and on its Connect and
+router screens.
 
 ## Removing Churn
 
