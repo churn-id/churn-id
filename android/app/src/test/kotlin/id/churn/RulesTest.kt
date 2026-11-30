@@ -8,33 +8,27 @@ import org.junit.Test
 import org.w3c.dom.Element
 
 /**
- * Keeps the usage rules in the same words in the three places that show them: the app's strings, README.md's "Rules",
- * and design.md, section 8, where a reason follows each rule.
+ * Keeps the usage rules in the same words in the two places that show them: the app's strings and docs/rules.md, where
+ * a reason follows each rule.
  */
 class RulesTest {
 
     @Test
-    fun readmeShowsTheAppsRules() = assertAppsWording("README.md", markdownSection(File("../../README.md"), "## Rules"))
-
-    @Test
-    fun designDocumentShowsTheAppsRules() =
-        assertAppsWording("design.md", markdownSection(File("../../docs/design.md"), "## 8. Usage rules"))
-
-    /** Checks that the paragraphs and list items [blocks] of the document [name] hold the rules in the app's words. */
-    private fun assertAppsWording(name: String, blocks: List<String>) {
+    fun rulesDocumentShowsTheAppsRules() {
+        val blocks = markdownSection(File("../../docs/rules.md"), "# Rules")
         // The two paragraphs that introduce the rules, among any others the document has.
         for (key in listOf("rules_intro", "rules_card_kinds")) {
-            assertTrue("$name has no paragraph $key: ${STRINGS[key]}", STRINGS[key] in blocks)
+            assertTrue("rules.md has no paragraph $key: ${STRINGS[key]}", STRINGS[key] in blocks)
         }
         val rules = GROUPS.flatMap { ARRAYS.getValue(it) }
         val items = blocks.filter { LIST_ITEM.matches(it) }
-        assertEquals("The rules in $name", rules.size, items.size)
-        rules.forEachIndexed { i, rule -> assertEquals("Rule ${i + 1} in $name", "${i + 1}. $rule", items[i]) }
+        assertEquals("The rules in rules.md", rules.size, items.size)
+        rules.forEachIndexed { i, rule -> assertEquals("Rule ${i + 1} in rules.md", "${i + 1}. $rule", items[i]) }
         // Each group's heading comes right before the group's first rule.
         var first = 0
         for (group in GROUPS) {
             val before = blocks[blocks.indexOf(items[first]) - 1]
-            assertEquals("The heading before rule ${first + 1} in $name", STRINGS["${group}_heading"], before)
+            assertEquals("The heading before rule ${first + 1} in rules.md", STRINGS["${group}_heading"], before)
             first += ARRAYS.getValue(group).size
         }
     }
@@ -68,7 +62,7 @@ class RulesTest {
 
         /**
          * The paragraphs and list items of the Markdown [file] under [heading], up to the next heading of its level or
-         * higher, each on one line: those that start at the margin, without indented ones, such as design.md's
+         * higher, each on one line: those that start at the margin, without indented ones, such as rules.md's
          * reasons, and without HTML comments.
          */
         fun markdownSection(file: File, heading: String): List<String> {

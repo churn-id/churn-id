@@ -10,7 +10,7 @@
     <string name="intro_rules">Churn only protects you if you follow its rules every time. You can read them again from the router screen.</string>
     <string name="intro_accept">I understand</string>
 
-    <!-- The rules, in the wording of design.md, section 8 -->
+    <!-- The rules, in the wording of docs/rules.md -->
     <string name="rules_title">Rules</string>
     <string name="rules_intro">Each card\'s network records where and when the card was used. Churn\'s new IMEIs keep these records apart, and the rules keep everything else from tying them to each other or to you.</string>
     <string name="rules_card_kinds">A card here is a normal SIM card or an eSIM adapter card, and Churn knows two kinds. A travel card is used on the go and never again once you\'ve swapped it out. A place card is a new card for one place you return to, other than home and work, and you use it there on every visit and nowhere else.</string>

@@ -410,7 +410,7 @@ In a full run, at the same place, once the router is off after swap 5:
 ## 6. Texts and docs
 
 - Read every screen that the run showed: each says what to do, where and
-  why (design.md, section 7), and its rules match README.md word for word.
+  why (design.md, section 7), and its rules match rules.md word for word.
   A short run reads the screens whose texts the release changed.
 - Search the debug logs for the last six digits of each test card's ICCID
   and of every IMEI that the router screen showed: none appears (P6). In a
