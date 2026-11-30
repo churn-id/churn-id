@@ -23,7 +23,7 @@ these claims with the test, built or planned, for each on a real router.
   the connection over it and releases the request. A later connection
   makes a new request. While the app is on screen, a request without a
   timeout watches for the router. Android reports the network as a new
-  `Network` each time the cable goes in (inferred). A router switched on
+  `Network` each time the cable goes in (verified). A router switched on
   or restarted with the cable already in has shown up only once the cable
   was plugged in again, for a cause we haven't found (C6). Once the router
   has started, a plug-in has brought the network within 10 s about half
@@ -67,7 +67,7 @@ these claims with the test, built or planned, for each on a real router.
 - Run each modem operation under `flock` on `/var/lock/churn.lock`:
   `exec 9>/var/lock/churn.lock && flock 9 && <command>`. GL's firmware has
   `flock` (verified). The lock keeps Churn's own operations apart;
-  `gl_modem` arbitrates against GL's daemons (inferred).
+  `gl_modem` arbitrates against GL's daemons (verified).
 - Accept a step only when the expected answer and `OK` arrive. Anything else
   means the step is repeated, never assumed done. After every write, read
   the value back.
@@ -99,10 +99,14 @@ the IMEIs written last, not the factory ones (inferred).
 so don't use them.
 
 To shut the router down, the app runs `poweroff` over SSH (verified), then
-waits up to 120 s for the router's network to go. Before that it reads
+waits up to 120 s for the router's network to go. The network went 7 to
+9 s after the command, and the router's screen went dark several seconds
+after that (verified). Once it stayed on for 12 s after `poweroff` had
+closed an SSH connection to the router, and took touches for about 9 s
+of that. Before the shutdown the app reads
 `/proc/sys/kernel/random/boot_id`, a UUID that Linux makes new at every
-boot (inferred for GL's firmware), and step 3 starts only once the router
-shows another one.
+boot (verified), and step 3 starts only once the router shows another
+one.
 
 ## uci settings
 
@@ -123,8 +127,9 @@ commit (verified with a card in); for the other settings this is untested.
 With both trays empty, the modem still answered `+CFUN: 4` 31 s after the
 setting went to `'0'` without a commit, and whether GL turns the radio on
 without a card at all, committed or not, is untested. The app still
-commits every change, so it survives a reboot (inferred from OpenWrt's
-`uci`, which keeps uncommitted changes in RAM).
+commits every change, since OpenWrt's `uci` keeps uncommitted changes in
+RAM. Committed, airplane mode, the Enhanced Kill Switch and GL's
+connection check survived a reboot (verified).
 
 GL's screen turns airplane mode on and off with a call of its own,
 `ubus call cellular.modem set_airplane_mode '{"enable":false}'`, or
@@ -152,8 +157,8 @@ to the user, as at step 4, the leak watch included.
 | `route_policy.@rule[<n>].enabled` | `'1'` switched on, `'0'` off | Whether the tunnel is switched on in GL's VPN dashboard | verified for one WireGuard tunnel |
 | `route_policy.@rule[<n>].via` | `'wgclient1'` | The tunnel's network interface, `network.wgclient1` with `proto='wgclient'` | verified |
 | `route_policy.@rule[0].killswitch` | `'1'` | Kill switch of the first VPN rule. Writing it turns it on and off | verified |
-| `route_policy.@default[0].enabled` | `'0'` with Enhanced Kill Switch on, `'1'` off | GL's fallback policy, which sends traffic that matches no VPN rule past the VPN (`via='novpn'`, mark `0x8000`) | values verified, meaning inferred |
-| `network.vpn_to_main` | absent with Enhanced Kill Switch on, present off | Routing rule that sends marked traffic (`mark='0x0/0xf000'`, `invert='1'`) to the main table, outside the VPN. `ip rule` lists it at priority 9000 only while the switch is off | values and `ip rule` verified, meaning inferred |
+| `route_policy.@default[0].enabled` | `'0'` with Enhanced Kill Switch on, `'1'` off | GL's fallback policy, which sends traffic that matches no VPN rule past the VPN (`via='novpn'`, mark `0x8000`) | verified |
+| `network.vpn_to_main` | absent with Enhanced Kill Switch on, present off | Routing rule that sends marked traffic (`mark='0x0/0xf000'`, `invert='1'`) to the main table, outside the VPN. `ip rule` lists it at priority 9000 only while the switch is off | verified |
 | `network.wgclient1.config` | `'peer_2010'` | The tunnel's WireGuard peer, a section of `/etc/config/wireguard` | value verified, meaning inferred |
 | `wireguard.<peer>.masq` | `'1'` | The tunnel's IP Masquerading, on | value verified, meaning inferred from its name |
 | `kmwan.modem_cpu.disabled` | `'0'`; `'1'` set by Churn | Whether GL's connection check leaves out the SIM's interface `modem_cpu`. With `'0'`, it pings past Churn's firewall rules ("GL's connection check") | verified |
@@ -164,8 +169,11 @@ The app needs the Enhanced Kill Switch on. To turn it on, it sets
 `route_policy.@default[0].enabled='0'`, deletes `network.vpn_to_main`,
 commits both configs and runs `/etc/init.d/network reload`; turning it off
 reverses this. The priority 9000 rule changes only after the reload, and
-GL's web interface shows the new state at once. With the switch turned on
-this way and the tunnel down, a website no longer loaded (all verified).
+GL's web interface shows the new state at once, and turning the switch
+off there changes both settings and the rule the same way. With the
+switch turned on this way and the tunnel down, a website no longer
+loaded. The reload neither drops the cable nor turns the radio on (all
+verified).
 The app counts the switch as on only if both settings say so and
 `ip rule show` lists no rule at priority 9000, so a switch turned on
 without the reload counts as off. With the switch on and a WireGuard
@@ -211,7 +219,8 @@ don't count (inferred). The app ignores other tunnel types until we have
 seen how GL stores an OpenVPN tunnel and what its DNS and routing rules
 look like. For a swap, one such tunnel must also be switched on:
 switching it off in GL's VPN dashboard sets its `enabled` from `'1'` to
-`'0'` (verified). Untested: a router without a tunnel.
+`'0'` (verified). On a router without a tunnel, after deleting the only
+one or after a factory reset, the app finds no VPN (verified).
 
 Two settings the app needs are not in `uci` (verified by searching
 `uci show`):
@@ -282,8 +291,9 @@ What the rules rely on, all verified on our Mudi 7:
   know would make the whole ruleset fail (inferred).
 
 The app writes the file under a temporary name and renames it, adds it to
-`/etc/sysupgrade.conf` and runs `fw4 reload`. It counts the rules as in
-place only if the file is what the app would write now and
+`/etc/sysupgrade.conf` and runs `fw4 reload`, which neither drops the
+cable nor turns the radio on (verified). It counts the rules as in place
+only if the file is what the app would write now and
 `nft list chain inet fw4 <chain>` finds all three chains. If the reload
 fails or a chain is missing, it deletes the file and reloads again.
 `restore.sh` deletes the file, then Churn's three chains with
@@ -325,7 +335,7 @@ members and adds the enabled ones whose interface is up (inferred from
 the scripts). After both, in airplane mode, `/proc/gl-kmwan/config` was
 empty, and a leak watch counted nothing over the SIM but WireGuard's
 packets through Churn's rules, with the tunnel and the clock's sync as
-before (verified once). So the SIM's route and the tunnel don't need
+before (verified). So the SIM's route and the tunnel don't need
 kmwan. `kmwan.modem_cpu_6`, by its name the member for the SIM's IPv6,
 was disabled already on our Mudi 7.
 
@@ -340,9 +350,10 @@ modem's interface, found as GL's scripts find them: the lines holding
 `modem`, up to the first `:`. The file was empty in airplane mode, so
 that format is inferred. Otherwise the step stops. The restart also runs
 `uci commit network` and reloads the network (from the scripts), so the
-step then checks that the radio is still off. The dry run restarts kmwan
-even with the check off, to see whether the restart drops the cable or
-turns the radio on (router-tests.md, D23).
+step then checks that the radio is still off. The restart neither drops
+the cable nor turns the radio on (verified), and the dry run restarts
+kmwan even with the check off to keep checking this (router-tests.md,
+D23).
 
 `restore.sh` sets `kmwan.modem_cpu.disabled` back from the copy, or
 deletes it for an empty line, and commits it. It doesn't restart kmwan:
@@ -794,34 +805,26 @@ clearing, and a last time when the step ends, the app copies what the log
 gained since the last note, at most its last 100,000 bytes from the start
 of a line, and notes the log anew. A step that shuts the router down makes
 its last copy just before the shutdown. The log only grows until it
-is emptied (inferred), so if it has become shorter or no longer begins
+is emptied (verified), so if it has become shorter or no longer begins
 with the bytes it began with, the app copies it from its start. The eSIM
 manager begins each line with a time such as `Sun Oct 11 11:17:08 2026`,
 which the app turns into seconds in the section by its distance from the
-router's clock at the first note. It takes that time as UTC (inferred:
+router's clock at the first note. It takes that time as UTC (verified:
 the eSIM manager's times were two hours behind the system log's, which
-uses the router's time zone, CEST). If the times are local instead, the
-copied lines are off by the time zone's offset. The reads use `dd`,
-`md5sum`, `tail -c` and `wc -c`; whether GL's firmware has `md5sum` is
-untested, and the router checks look for it.
+uses the router's time zone, CEST, and the router checks find the log's
+last time within 2 minutes of when the file was written). The reads use
+`dd`, `md5sum`, `tail -c` and `wc -c`; GL's firmware has `md5sum`
+(verified), and the router checks look for it.
 
 ## Still to find out
 
 - Where GL stores "Power On with Charger". Until then the app asks the user
   to confirm that it is off.
-- When during a shutdown the phone loses the router's network: whether
-  only once the router is off, and how long after `poweroff`.
-- Whether `/etc/init.d/network reload` interrupts the cable connection or
-  turns the radio on, and whether `fw4 reload` or
-  `/etc/init.d/kmwan restart` does.
-- Whether GL turns its connection check back on for the SIM by itself, as
-  at a slot switch, from its multi-WAN page or at a firmware upgrade
-  (router-tests.md, D22), and whether kmwan pings over the SIM again,
-  without a restart, once `restore.sh` has put GL's setting back.
-- Whether `logread` writes the log's file again once `restore.sh` has set
-  `log_file` back and reloaded the log service.
-- Whether GL copes with card files that name no card, as they can after a
-  clearing at step 3, until it records the new card.
+- Whether GL turns its connection check back on for the SIM by itself
+  from its multi-WAN page or at a firmware upgrade (router-tests.md, D22;
+  slot switches, power-ons and going online left it off), and whether
+  kmwan pings over the SIM again, without a restart, once `restore.sh` has
+  put GL's setting back.
 
 ## Files on the router
 
