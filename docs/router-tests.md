@@ -47,7 +47,10 @@ to the router:
   (design.md, section 6).
 - A tier 2 or 3 test saves its progress like a swap, so an interrupted
   test is finished at the next connection, and it ends with the router as
-  it was.
+  it was. One that stops puts the router back at once if the radio is
+  still off. Otherwise its screen shows at the next connection in place of
+  the router screen, until its button has put the router back, once the
+  router has started and its radio is off.
 - The app runs every tier 1 check once the router screen shows, so that
   connecting takes no longer, and the checks marked *blocks* again before
   steps 1 and 3. Router checks, on the router screen, lists each check as
@@ -65,7 +68,9 @@ to the router:
   step's screen that the firmware is untested.
 - Tier 1 runs for every user. Tiers 2 and 3, and tier 4's leak watch,
   start in debug builds; tier 2 may later be offered to users. Tiers 3 and
-  4 are for the maintainer.
+  4 are for the maintainer. Each of these tests lists on its screen what
+  it did and, if it stopped, the claims it was confirming, and the debug
+  log keeps every command.
 - A test that clears the SIM history writes about 0.5 GB to the flash,
   or 2.9 GB without the zero files (development.md, "Clearing the SIM
   history"), and a test that runs `restore.sh` deletes the zero files and
@@ -131,12 +136,7 @@ settings can:
 
 Like a swap, the dry run leaves airplane mode and the Enhanced Kill Switch
 on, Churn's firewall rules in place and GL's connection check off for the
-SIM. A dry run that stops puts the
-router back at once if the radio is still off. Otherwise its screen shows
-at the next connection in place of the router screen, until Put the router
-back has done so, once the router has started and its radio is off. The
-screen lists what the dry run did and, if it stopped, the claims it was
-confirming. The debug log keeps every command.
+SIM.
 
 ## Removal and clearing
 
@@ -221,12 +221,8 @@ router with no SIM and no profile enabled on the built-in eSIM:
     deletes it first.
 
 Like step 1, the test leaves airplane mode on and slot 2 on the built-in
-eSIM. A removal test that stops before it set the router up again does so at
-once if the radio is still off. Otherwise its screen shows at the next
-connection in place of the router screen, until Set the router up again has
-done so, once the router has started and its radio is off. The screen lists
-what the test did and, if it stopped, the claims it was confirming. The
-debug log keeps every command.
+eSIM. If it stops before step 6, putting the router back means setting it
+up again.
 
 From `restore.sh` until the router is set up again, GL's log goes to the
 flash, as before Churn, and names any card used since the router started.
@@ -283,14 +279,9 @@ where the router emitted nothing at power-on (B8):
 
 Like a swap, the test leaves airplane mode and the Enhanced Kill Switch on,
 Churn's firewall rules in place and GL's connection check off for the SIM.
-While the router is off, the test's
-screen waits in place of the router screen, and goes on once the router is
-on the cable again, or puts the router back instead. A test that stops
-puts the router back at once if the radio is still off. Otherwise its
-screen shows at the next connection, until Put the router back has done
-so, once the router has started and its radio is off. The screen lists
-what the test did and, if it stopped, the claims it was confirming. The
-debug log keeps every command.
+While the router is off, the test's screen waits in place of the router
+screen, and goes on once the router is on the cable again, or puts the
+router back instead.
 
 ## Leak watch
 
@@ -357,10 +348,8 @@ WireGuard had sent by the last read during which it sent nothing. If the
 router made fragments meanwhile, or one of the SIM's interfaces went away
 or was made anew, D11 stays unconfirmed, and if no read matched
 WireGuard's bytes exactly, D9; the lines say so. A test that stops once
-airplane mode is off commits it on again and deletes its table. The
-screen lists what the test did and, if it stopped, the claims it was
-confirming. The debug log keeps every command. D16 after a reboot, a
-device's website and the rest of tier 4 stay with the user.
+airplane mode is off commits it on again and deletes its table. D16 after
+a reboot, a device's website and the rest of tier 4 stay with the user.
 
 ## Platform
 
