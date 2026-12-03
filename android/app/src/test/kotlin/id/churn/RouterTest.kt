@@ -437,9 +437,7 @@ class RouterTest {
         assertTrue(router.firewallInPlace())
         assertEquals(setOf("churn_sim", "churn_route", "churn_dns"), fake.loadedChains)
         assertTrue("meta skuid 453 " in fake.files[Router.FIREWALL]!!.toString(Charsets.UTF_8))
-        assertEquals("/etc/config/\n/etc/profile\n${Router.FIREWALL}\n", fake.sysupgrade)
-        router.installFirewall()
-        assertEquals("/etc/config/\n/etc/profile\n${Router.FIREWALL}\n", fake.sysupgrade)
+        assertTrue(router.upgradeKeeps(Router.FIREWALL))
     }
 
     @Test
@@ -582,14 +580,35 @@ class RouterTest {
         assertNull(folder.factory)
         assertFalse(folder.complete)
         router.writeChurnFile("factory", "356090215000002\n356090215000077\n".toByteArray())
-        router.keepChurnFolder()
         val written = router.readChurnFolder()
         assertTrue(written.complete)
         assertEquals(ImeiPair("356090215000002", "356090215000077"), written.factory)
         assertNull(written.card)
-        assertEquals("/etc/config/\n/etc/profile\n/etc/churn/\n", fake.sysupgrade)
-        router.keepChurnFolder()
-        assertEquals("/etc/config/\n/etc/profile\n/etc/churn/\n", fake.sysupgrade)
+    }
+
+    @Test
+    fun keepsChurnsFilesAcrossFirmwareUpgrades() {
+        fun writes() = fake.commands.count { "cat > ${Router.KEEP_FILE}.new" in it }
+        assertFalse(router.upgradeKeeps("/etc/churn/"))
+        // As an earlier version of the app left it.
+        fake.sysupgrade = "/etc/config/\n/etc/churn/\n/etc/profile\n${Router.FIREWALL}\n"
+        router.keepChurnFiles()
+        assertEquals(
+            "# Churn: keeps its folder, its firewall rules and this file across firmware upgrades that keep " +
+                "settings. See /etc/churn/README.txt.\n/etc/churn/\n/etc/nftables.d/churn.nft\n" +
+                "/lib/upgrade/keep.d/churn\n",
+            fake.files[Router.KEEP_FILE]!!.toString(Charsets.UTF_8),
+        )
+        assertTrue(router.upgradeKeeps("/etc/churn/"))
+        assertTrue(router.upgradeKeeps(Router.FIREWALL))
+        assertEquals("/etc/config/\n/etc/profile\n", fake.sysupgrade)
+        router.keepChurnFiles()
+        assertEquals(1, writes())
+        // As written by hand, without the comment.
+        fake.files[Router.KEEP_FILE] = "/etc/churn/\n${Router.FIREWALL}\n${Router.KEEP_FILE}\n".toByteArray()
+        router.keepChurnFiles()
+        assertEquals(2, writes())
+        assertArrayEquals(Router.KEEP_LIST.toByteArray(), fake.files[Router.KEEP_FILE])
     }
 
     @Test

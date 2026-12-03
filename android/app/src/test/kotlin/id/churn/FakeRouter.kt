@@ -313,20 +313,11 @@ class FakeRouter : Shell {
     /** For a restore.sh that leaves Churn's firewall rules' file, against F11. Only the removal test's tests use it. */
     var restoreKeepsFirewallFile = false
 
-    /**
-     * For a restore.sh that leaves the line of Churn's firewall rules in /etc/sysupgrade.conf, against F11. Only the
-     * removal test's tests use it.
-     */
-    var restoreKeepsFirewallLine = false
-
     /** For a restore.sh that leaves Churn's folder, against F8 and F12. Only the removal test's tests use it. */
     var restoreKeepsFolder = false
 
-    /**
-     * For a restore.sh that leaves the folder's line in /etc/sysupgrade.conf, against F12. Only the removal test's
-     * tests use it.
-     */
-    var restoreKeepsFolderLine = false
+    /** For a restore.sh that leaves Churn's keep file, against F12. Only the removal test's tests use it. */
+    var restoreKeepsKeepFile = false
 
     /** The card in the SIM 1 tray, which Churn never uses. */
     var tray1Card: Card? = null
@@ -432,6 +423,8 @@ class FakeRouter : Shell {
     /** What `du` counts in Churn's folder, in kB, and whether `sysupgrade -l` follows the link to the zero files. */
     var churnFolderKb = 12L
     var upgradeFollowsLinks = false
+
+    /** /etc/sysupgrade.conf, with GL's lines and any that earlier versions of the app added. */
     var sysupgrade = "/etc/config/\n/etc/profile"
 
     /** The user ID of GL's main DNS server, 453 on our Mudi 7. */
@@ -821,19 +814,21 @@ class FakeRouter : Shell {
         if (command == "[ -d /etc/churn ] || exit 3; ls -lnd /etc/churn && ls -lnA /etc/churn") return churnListing()
         if (command.startsWith("[ -L /etc/churn/zeros ] || exit 3\n")) {
             val target = zerosLink ?: return Output(3, ByteArray(0), "")
-            // As find lists them for an upgrade, through the folder that sysupgrade.conf names.
-            val kept = listOf("/etc/churn/zeros").filter { "/etc/churn/" in sysupgrade.lines() }
+            // As find lists them for an upgrade, through the folder that a keep file or sysupgrade.conf names, once.
+            val listed = sysupgrade.lines() + keepFileLines().orEmpty()
+            val kept = listOf("/etc/churn/zeros").filter { "/etc/churn/" in listed }
             val zeroFiles = kept.map { "$it/0" }.filter { upgradeFollowsLinks }
             return ok("$target\n$churnFolderKb\n" + (kept + zeroFiles).joinToString("") { "$it\n" })
         }
-        Regex("""grep -qxF (\S+) /etc/sysupgrade.conf.*""").matchEntire(command)?.let {
-            val line = it.groupValues[1]
-            val listed = line in sysupgrade.lines()
-            if (command.contains("||") && !listed) {
-                sysupgrade += (if (sysupgrade.endsWith("\n")) "" else "\n") + "$line\n"
-                return ok("")
-            }
-            return Output(if (listed) 0 else 1, ByteArray(0), "")
+        Regex("""grep -qxF (\S+) /lib/upgrade/keep\.d/churn""").matchEntire(command)?.let {
+            val lines = keepFileLines()
+                ?: return Output(2, ByteArray(0), "grep: ${Router.KEEP_FILE}: No such file or directory\n")
+            return Output(if (it.groupValues[1] in lines) 0 else 1, ByteArray(0), "")
+        }
+        if (command == Router.SYSUPGRADE_LINES_GONE) {
+            dropUpgradeLine("/etc/churn/")
+            dropUpgradeLine(Router.FIREWALL)
+            return ok("")
         }
         if (command == "id -u dnsmasq") return ok("$dnsmasqUid\n")
         if (command == "id -u dnsmasq_vpn") return ok("456\n")
@@ -1434,7 +1429,8 @@ class FakeRouter : Shell {
      * restore.sh as [Router.restoreFactoryImeis] runs it, by its effects as the script in the app's assets has them:
      * airplane mode on, the factory IMEIs written and saved, Churn's record of the card deleted, GL's setting for the
      * system log put back, the zero files deleted, GL's setting for its connection check over the SIM put back,
-     * Churn's firewall rules removed and, last, Churn's folder deleted.
+     * Churn's firewall rules removed, Churn's keep file and any lines in /etc/sysupgrade.conf from earlier versions of
+     * the app deleted and, last, Churn's folder deleted.
      */
     private fun restore(): Output {
         // Only an app that runs restore.sh on a router it didn't set up gets here.
@@ -1477,8 +1473,9 @@ class FakeRouter : Shell {
         }
         if (!restoreKeepsFirewallFile) freed(files.remove(Router.FIREWALL))
         if (!restoreKeepsChains) loadedChains.clear()
-        if (!restoreKeepsFirewallLine) dropUpgradeLine(Router.FIREWALL)
-        if (!restoreKeepsFolderLine) dropUpgradeLine("/etc/churn/")
+        if (!restoreKeepsKeepFile) freed(files.remove(Router.KEEP_FILE))
+        dropUpgradeLine("/etc/churn/")
+        dropUpgradeLine(Router.FIREWALL)
         if (!restoreKeepsFolder) files.keys.filter { it.startsWith("/etc/churn/") }.forEach { freed(files.remove(it)) }
         if (restoreEndsEarly) return ok("")
         return ok(
@@ -1518,10 +1515,13 @@ class FakeRouter : Shell {
     private fun count(texts: List<ByteArray>, number: String) =
         texts.sumOf { text -> Regex("[0-9]+").findAll(text.toString(Charsets.ISO_8859_1)).count { it.value == number } }
 
-    /** Deletes [line] from /etc/sysupgrade.conf, as restore.sh's sed does. */
+    /** Deletes [line] from /etc/sysupgrade.conf, as the app's and restore.sh's sed do. */
     private fun dropUpgradeLine(line: String) {
         sysupgrade = sysupgrade.lines().filter { it != line }.joinToString("\n")
     }
+
+    /** The lines of Churn's keep file; null without the file. */
+    private fun keepFileLines() = files[Router.KEEP_FILE]?.toString(Charsets.UTF_8)?.lines()
 
     private fun atOk(line: String? = null) = ok("\n\r\n" + (line?.let { "$it\r\n\r\n" } ?: "") + "OK\r\n\n")
 

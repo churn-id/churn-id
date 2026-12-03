@@ -146,9 +146,9 @@ screen then lists no place cards, so step 2 can't check them.
    app's data.
 2. Connect: the app asks for neither the router's key nor the password,
    and the router screen still lists the place cards.
-3. Router checks pass or don't apply, F1's included: connecting rewrites
-   `README.txt` and `restore.sh` in Churn's folder where this version's
-   differ (design.md, section 5).
+3. Router checks pass or don't apply, F1's and F2's included: connecting
+   rewrites `README.txt` and `restore.sh` in Churn's folder and Churn's
+   keep file where this version's differ (design.md, section 5).
 
 ## 2. Router tests
 

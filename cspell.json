@@ -1,6 +1,7 @@
 {
   "caseSensitive": true,
   "words": [
+    "abfota",
     "apksigner",
     "BABT",
     "bcpu",
@@ -36,6 +37,7 @@
     "EXIF",
     "exiftool",
     "fccid",
+    "fota",
     "framebuffer",
     "fwmark",
     "getline",
@@ -110,6 +112,7 @@
     "postrouting",
     "poweroff",
     "prefixlength",
+    "preinit",
     "QCCID",
     "QCFG",
     "qdisc",
@@ -121,6 +124,7 @@
     "QSIMSTAT",
     "QSIMTYPE",
     "Quectel",
+    "quectel",
     "QUIMSLOT",
     "readlink",
     "recv",

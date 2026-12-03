@@ -290,7 +290,6 @@ class Controller(private val context: Context) {
     private fun setUpFolder(router: Router, factory: ImeiPair, keepIccid: String?) {
         val folder = router.readChurnFolder()
         updateChurnFiles(router)
-        router.keepChurnFolder()
         // Written last: a folder with the factory IMEIs counts as set up.
         if (folder.factory == null) {
             router.writeChurnFile("factory", "${factory.imei1}\n${factory.imei2}\n".toByteArray())
@@ -881,7 +880,7 @@ class Controller(private val context: Context) {
         // at its next swap its own firewall rules.
         if (folder.newerThan(BuildConfig.VERSION_CODE)) throw RouterException(Problem.NEWER_VERSION)
         // A router set up by an earlier version of the app keeps that version's restore script, which may not undo
-        // everything this version changes.
+        // everything this version changes, and may have no keep file.
         if (folder.complete) updateChurnFiles(router)
         val step = saved.step
         val next = when {
@@ -1015,10 +1014,14 @@ class Controller(private val context: Context) {
         return Screen.Home(status, notes, saved.placeCards.all)
     }
 
-    /** The README and restore script in Churn's folder, as this version of the app ships them. */
+    /**
+     * The README and restore script in Churn's folder, as this version of the app ships them, and the keep file that
+     * has firmware upgrades keep the folder.
+     */
     private fun updateChurnFiles(router: Router) {
         router.updateChurnFile("README.txt", asset("README.txt"))
         router.updateChurnFile("restore.sh", asset("restore.sh"), executable = true)
+        router.keepChurnFiles()
     }
 
     private fun asset(name: String) = context.assets.open(name).use { it.readBytes() }

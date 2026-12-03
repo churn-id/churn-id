@@ -290,19 +290,19 @@ What the rules rely on, all verified on our Mudi 7:
   reads with `id -u dnsmasq`, because a user name that nftables doesn't
   know would make the whole ruleset fail (inferred).
 
-The app writes the file under a temporary name and renames it, adds it to
-`/etc/sysupgrade.conf` and runs `fw4 reload`, which neither drops the
-cable nor turns the radio on (verified). It counts the rules as in place
-only if the file is what the app would write now and
-`nft list chain inet fw4 <chain>` finds all three chains. If the reload
-fails or a chain is missing, it deletes the file and reloads again.
-`restore.sh` deletes the file, then Churn's three chains with
-`nft delete chain`, then the line in `/etc/sysupgrade.conf`. A reload
-wouldn't remove the chains: fw4 starts it with `flush table inet fw4`,
-which empties every chain of the table but deletes none, so the chains of
-a file that is gone stay, empty, until the firewall or the router restarts
-(verified with OpenWrt's fw4 template and nftables 1.0.9 in a network
-namespace; GL's template on our Mudi 7 starts with the same flush).
+The app writes the file under a temporary name and renames it, makes
+sure that its keep file lists it (section "Files on the router") and runs
+`fw4 reload`, which neither drops the cable nor turns the radio on
+(verified). It counts the rules as in place only if the file is what the
+app would write now and `nft list chain inet fw4 <chain>` finds all three
+chains. If the reload fails or a chain is missing, it deletes the file and
+reloads again. `restore.sh` deletes the file, then Churn's three chains
+with `nft delete chain`. A reload wouldn't remove the chains: fw4 starts
+it with `flush table inet fw4`, which empties every chain of the table but
+deletes none, so the chains of a file that is gone stay, empty, until the
+firewall or the router restarts (verified with OpenWrt's fw4 template and
+nftables 1.0.9 in a network namespace; GL's template on our Mudi 7 starts
+with the same flush).
 
 ## GL's connection check
 
@@ -837,16 +837,35 @@ last time within 2 minutes of when the file was written). The reads use
 | `/etc/churn/version` | 600 | The version code of the app whose step 3 last ran to its end, as a decimal number on one line. Written last, so only there after a swap; without it, the app counts the router as version 1 |
 | `/etc/churn/log_file` | 600 | GL's `system.@system[0].log_file` as it was before the app first deleted it. Only there after the app has deleted it |
 | `/etc/churn/kmwan` | 600 | GL's `kmwan.modem_cpu.disabled` as it was before step 3 first turned GL's connection check off for the SIM, or an empty line if it wasn't set. Only there after that |
-| `/etc/churn/restore.sh` | 700 | Shipped in the app's assets. Takes the lock, turns airplane mode on and checks that the radio is off, writes the IMEIs from `factory`, reads them back and saves them, deletes `card`, sets `log_file` back from Churn's copy and deletes the copy, waits for a free-space overwrite still running, deletes `/overlay/churn-zeros`, the link to it and any fill files, sets `kmwan.modem_cpu.disabled` back from Churn's copy and deletes the copy, then removes Churn's firewall rules and, last, deletes `/etc/churn/` itself |
+| `/etc/churn/restore.sh` | 700 | Shipped in the app's assets. Takes the lock, turns airplane mode on and checks that the radio is off, writes the IMEIs from `factory`, reads them back and saves them, deletes `card`, sets `log_file` back from Churn's copy and deletes the copy, waits for a free-space overwrite still running, deletes `/overlay/churn-zeros`, the link to it and any fill files, sets `kmwan.modem_cpu.disabled` back from Churn's copy and deletes the copy, then removes Churn's firewall rules, deletes the keep file and, last, deletes `/etc/churn/` itself |
 | `/etc/churn/zeros` | – | Link to `/overlay/churn-zeros`, made by the free-space overwrite |
 | `/etc/nftables.d/churn.nft` | 644 | Churn's firewall rules, from `Router.firewallRules` |
+| `/lib/upgrade/keep.d/churn` | 644 | Churn's keep file: a comment line, then `/etc/churn/`, `/etc/nftables.d/churn.nft` and its own path, one per line |
 | `/overlay/churn-zeros/` | – | Files of zeros from the free-space overwrite, up to 64 MB each and numbered, that take all but 512 MB of the free space. Beside the router's own files, so that upgrades and tools reading `/etc` skip them (design.md, section 5) |
 
-At setup the app also adds the line `/etc/churn/` to `/etc/sysupgrade.conf`,
-and with its firewall rules the line `/etc/nftables.d/churn.nft`. At every
-connection it rewrites `README.txt` and `restore.sh` where they differ from
-its assets. `restore.sh` takes both lines out again, the folder's just
-before it deletes the folder.
+At setup and at every connection the app rewrites `README.txt`,
+`restore.sh` and the keep file where they differ from its own copies.
+`restore.sh` deletes the keep file just before the folder.
+
+GL's firmware upgrades with "keep settings" keep only the paths that the
+files in `/lib/upgrade/keep.d/` list, which is why Churn has a keep file
+of its own there. On the Mudi 7, GL's upgrade page and its online upgrade
+run Quectel's `abfota_update start-fota`, with `-k` to keep settings, not
+OpenWrt's `sysupgrade`. It joins the keep files with `cat`, skipping
+comment and blank lines, and copies each listed path that exists with
+`cp -a` to `/overlay/cfg_bak`. At the next boot,
+`/lib/preinit/80_mount_root` finds that the overlay's
+`/etc/quectel-project-version` differs from the new firmware's, deletes
+everything else in `/overlay` and copies `cfg_bak` back (read in 4.10.4's
+scripts; an upgrade from 4.10.0 to 4.10.4 left only what the keep files
+list, verified). `/etc/sysupgrade.conf`, which only `sysupgrade` reads,
+doesn't count there. Earlier versions of the app listed the folder and the
+rules in it, so at every connection the app deletes those two lines, and
+`restore.sh` does too. A comment line comes first in the keep file: `cat`
+would run a last line without a line break in the file before it into
+Churn's first line. The comment also says whose file it is, since GL's
+4.10.4 cleans up after malware that used a keep file, `netifd`'s, to
+survive upgrades.
 
 ## IMEI pairs
 

@@ -817,18 +817,18 @@ private fun churnFileProblem(entry: FolderEntry): String? {
     }
 }
 
-/** Whether `/etc/sysupgrade.conf` lists Churn's folder, so that a firmware upgrade that keeps settings keeps it. */
+/** Whether Churn's keep file lists Churn's folder, so that a firmware upgrade that keeps settings keeps it. */
 private fun folderKept(router: Router, folder: ChurnFolder) = when {
     !folder.complete -> CheckResult.NotApplicable(R.string.reason_not_set_up)
     router.upgradeKeeps("${Router.CHURN}/") -> CheckResult.Passed
-    else -> CheckResult.Failed("/etc/sysupgrade.conf doesn't list ${Router.CHURN}/.")
+    else -> CheckResult.Failed("${Router.KEEP_FILE} doesn't list ${Router.CHURN}/.")
 }
 
-/** Whether `/etc/sysupgrade.conf` lists Churn's firewall rules, with the rules on the router. */
+/** Whether Churn's keep file lists Churn's firewall rules, with the rules on the router. */
 private fun firewallKept(router: Router) = when {
     router.firewallFile() == null -> CheckResult.NotApplicable(R.string.reason_no_firewall)
     router.upgradeKeeps(Router.FIREWALL) -> CheckResult.Passed
-    else -> CheckResult.Failed("/etc/sysupgrade.conf doesn't list ${Router.FIREWALL}.")
+    else -> CheckResult.Failed("${Router.KEEP_FILE} doesn't list ${Router.FIREWALL}.")
 }
 
 /**

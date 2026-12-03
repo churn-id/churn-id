@@ -26,6 +26,7 @@ class RouterScriptsTest {
             "tunnel-clock.sh" to Router.TUNNEL_CLOCK,
             "overlay.sh" to Router.OVERLAY,
             "log-followers.sh" to Router.LOG_FOLLOWERS,
+            "sysupgrade-lines-gone.sh" to Router.SYSUPGRADE_LINES_GONE,
             "overwrite-free-space.sh" to Router.OVERWRITE_FREE_SPACE,
             "leak-counters.nft" to Router.LEAK_COUNTERS,
             // GL's firewall includes the file in its own table.

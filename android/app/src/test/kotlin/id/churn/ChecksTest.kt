@@ -1393,15 +1393,18 @@ class ChecksTest {
 
     @Test
     fun folderKeptCheckPassesWithTheFolderListed() {
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         assertEquals(CheckResult.Passed, run("F2", SET_UP))
     }
 
     @Test
     fun folderKeptCheckFailsWithoutTheFolderListed() {
-        assertEquals(CheckResult.Failed("/etc/sysupgrade.conf doesn't list /etc/churn/."), run("F2", SET_UP))
+        assertEquals(CheckResult.Failed("/lib/upgrade/keep.d/churn doesn't list /etc/churn/."), run("F2", SET_UP))
+        // GL's upgrades don't read /etc/sysupgrade.conf.
+        fake.sysupgrade += "\n/etc/churn/\n"
+        assertTrue(run("F2", SET_UP) is CheckResult.Failed)
         // Only the exact line counts.
-        fake.sysupgrade += "\n/etc/churn\n"
+        fake.files[Router.KEEP_FILE] = "/etc/churn\n".toByteArray()
         assertTrue(run("F2", SET_UP) is CheckResult.Failed)
     }
 
@@ -1419,8 +1422,8 @@ class ChecksTest {
     @Test
     fun firewallKeptCheckFailsWithoutTheRulesListed() {
         router.installFirewall()
-        fake.sysupgrade = "/etc/config/\n/etc/profile"
-        assertEquals(CheckResult.Failed("/etc/sysupgrade.conf doesn't list /etc/nftables.d/churn.nft."), run("F3"))
+        fake.files[Router.KEEP_FILE] = "/etc/churn/\n".toByteArray()
+        assertEquals(CheckResult.Failed("/lib/upgrade/keep.d/churn doesn't list /etc/nftables.d/churn.nft."), run("F3"))
     }
 
     @Test
@@ -1430,7 +1433,7 @@ class ChecksTest {
 
     @Test
     fun zerosLinkCheckPassesWithOnlyTheLinkTaken() {
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         fake.zerosLink = "/overlay/churn-zeros"
         assertEquals(CheckResult.Passed, run("F4"))
         fake.churnFolderKb = 1023
@@ -1439,20 +1442,20 @@ class ChecksTest {
 
     @Test
     fun zerosLinkCheckDoesNotApplyWithoutTheLink() {
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         assertEquals(CheckResult.NotApplicable(R.string.reason_no_zeros), run("F4"))
     }
 
     @Test
     fun zerosLinkCheckFailsWithTheLinkLeadingElsewhere() {
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         fake.zerosLink = "/tmp/churn-zeros"
         assertEquals(CheckResult.Failed("The link leads to /tmp/churn-zeros."), run("F4"))
     }
 
     @Test
     fun zerosLinkCheckFailsWithDuFollowingTheLink() {
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         fake.zerosLink = "/overlay/churn-zeros"
         fake.churnFolderKb = 1024
         assertEquals(CheckResult.Failed("du counts 1024 kB in Churn's folder."), run("F4"))
@@ -1460,7 +1463,7 @@ class ChecksTest {
 
     @Test
     fun zerosLinkCheckFailsWithAnUpgradeKeepingZeroFiles() {
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         fake.zerosLink = "/overlay/churn-zeros"
         fake.upgradeFollowsLinks = true
         assertEquals(CheckResult.Failed("sysupgrade -l lists zero files too."), run("F4"))
