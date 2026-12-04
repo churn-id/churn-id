@@ -641,7 +641,7 @@ class Router(private val shell: Shell) {
     fun installFirewall() {
         val rules = firewallRules(dnsmasqUid()).toByteArray()
         run("umask 022 && cat > $FIREWALL.new && mv $FIREWALL.new $FIREWALL", rules).check(FIREWALL)
-        keep(FIREWALL)
+        keepChurnFiles()
         // fw4 warns about GL's own options at every reload, so only its exit status counts.
         val reload = run("fw4 reload", timeoutSeconds = 60)
         if (reload.status != 0 || !firewallLoaded()) {
@@ -1054,21 +1054,22 @@ class Router(private val shell: Shell) {
         if (!readFile(path).contentEquals(content)) throw unexpected(path)
     }
 
-    /** Whether `/etc/sysupgrade.conf` lists [path], so that a firmware upgrade that keeps settings keeps it. */
-    fun upgradeKeeps(path: String) = run("grep -qxF $path $SYSUPGRADE").status == 0
+    /** Whether Churn's keep file lists [path], so that a firmware upgrade that keeps settings keeps it. */
+    fun upgradeKeeps(path: String) = run("grep -qxF $path $KEEP_FILE").status == 0
 
-    /** Lists Churn's folder in `/etc/sysupgrade.conf`, so a firmware upgrade keeps it. */
-    fun keepChurnFolder() = keep("$CHURN/")
-
-    /** Lists [line], a path, in `/etc/sysupgrade.conf`, so a firmware upgrade that keeps settings keeps it. */
-    private fun keep(line: String) {
-        val file = SYSUPGRADE
-        // A last line without a line break would otherwise run into Churn's.
-        run(
-            "grep -qxF $line $file || { [ ! -s $file ] || [ -z \"$(tail -c 1 $file)\" ] || echo >> $file; " +
-                "echo $line >> $file; }",
-        ).check(file)
-        run("grep -qxF $line $file").check(file)
+    /**
+     * Writes Churn's keep file, unless it holds [KEEP_LIST] already, so that a firmware upgrade that keeps settings
+     * keeps Churn's folder, its firewall rules and the keep file itself. Then deletes the lines that earlier versions
+     * of the app added to `/etc/sysupgrade.conf` instead, which GL's upgrades don't read (development.md, "Files on
+     * the router").
+     */
+    fun keepChurnFiles() {
+        val list = KEEP_LIST.toByteArray()
+        if (!readFile(KEEP_FILE).contentEquals(list)) {
+            run("umask 022 && cat > $KEEP_FILE.new && mv $KEEP_FILE.new $KEEP_FILE", list).check(KEEP_FILE)
+            if (!readFile(KEEP_FILE).contentEquals(list)) throw unexpected(KEEP_FILE)
+        }
+        run(SYSUPGRADE_LINES_GONE).check(SYSUPGRADE)
     }
 
     /** The user ID GL's main DNS server runs as. */
@@ -1477,6 +1478,27 @@ class Router(private val shell: Shell) {
         /** The free-space overwrite's own lock, which restore.sh takes too. */
         private const val OVERWRITE_LOCK = "/var/lock/churn-overwrite.lock"
         const val SYSUPGRADE = "/etc/sysupgrade.conf"
+
+        /**
+         * Churn's keep file. GL's firmware upgrades keep the paths that the files in its folder list, and
+         * OpenWrt's `sysupgrade` those and the ones in [SYSUPGRADE] (development.md, "Files on the router").
+         */
+        const val KEEP_FILE = "/lib/upgrade/keep.d/churn"
+
+        /**
+         * What Churn's keep file holds. GL's upgrade joins the keep files with `cat`, so a file before Churn's whose
+         * last line has no line break runs into the comment, not into a path.
+         */
+        const val KEEP_LIST = "# Churn: keeps its folder, its firewall rules and this file across firmware upgrades " +
+            "that keep settings. See $CHURN/README.txt.\n$CHURN/\n$FIREWALL\n$KEEP_FILE\n"
+
+        /** Deletes the lines that earlier versions of the app added to [SYSUPGRADE], if it has them. */
+        internal val SYSUPGRADE_LINES_GONE = """
+            if grep -qsxF -e $CHURN/ -e $FIREWALL $SYSUPGRADE; then
+            	sed -i -e '/^\/etc\/churn\/$/d' -e '/^\/etc\/nftables\.d\/churn\.nft$/d' $SYSUPGRADE
+            fi
+        """.trimIndent()
+
         private const val ESIM_API = "http://127.0.0.1:3456/sdk/v1"
 
         /** GL's uci setting that names the flash file its system log is written to. */

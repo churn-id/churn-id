@@ -3,14 +3,15 @@
 # deletes Churn's record of the card in SIM 2, puts back GL's setting for
 # saving the system log, deletes Churn's zero files, puts back GL's setting
 # for its connection check over the SIM, removes Churn's firewall rules
-# and, last, deletes /etc/churn/ itself, so that the app treats the router
-# as new.
+# and its keep file for firmware upgrades and, last, deletes /etc/churn/
+# itself, so that the app treats the router as new.
 # Run it before a factory reset, or to stop using Churn:
 #   sh /etc/churn/restore.sh
 # It turns airplane mode on first; turn it off when you want to go online.
 
 DIR=/etc/churn
 FIREWALL=/etc/nftables.d/churn.nft
+KEEP=/lib/upgrade/keep.d/churn
 
 fail() {
 	echo "$1" >&2
@@ -102,13 +103,15 @@ for chain in churn_sim churn_route churn_dns; do
 			fail "The factory IMEIs are back, but removing Churn's firewall rules failed."
 	fi
 done
-sed -i '/^\/etc\/nftables\.d\/churn\.nft$/d' /etc/sysupgrade.conf ||
-	fail "The factory IMEIs are back, but /etc/sysupgrade.conf still lists $FIREWALL."
 
 # The folder goes last, so that a restore that stops earlier can run again.
-# Without it, the app treats the router as new. Deleting this script doesn't
-# stop it: the shell keeps reading it from the file it opened.
-sed -i '/^\/etc\/churn\/$/d' /etc/sysupgrade.conf ||
-	fail "The factory IMEIs are back, but /etc/sysupgrade.conf still lists $DIR/."
+# Without it, the app treats the router as new. Just before it goes the keep
+# file, which has firmware upgrades keep the folder and the rules, and the
+# lines in /etc/sysupgrade.conf that earlier versions of the app added for
+# the same. Deleting this script doesn't stop it: the shell keeps reading it
+# from the file it opened.
+rm -f "$KEEP" || fail "The factory IMEIs are back, but deleting $KEEP failed."
+sed -i -e '/^\/etc\/churn\/$/d' -e '/^\/etc\/nftables\.d\/churn\.nft$/d' /etc/sysupgrade.conf ||
+	fail "The factory IMEIs are back, but /etc/sysupgrade.conf still lists $DIR/ or $FIREWALL."
 rm -rf "$DIR" || fail "The factory IMEIs are back, but deleting $DIR failed."
 echo "The factory IMEIs are back: IMEI 1 $imei1, IMEI 2 $imei2. GL's settings for saving the system log and for its connection check are as before. Churn's zero files, firewall rules and folder are removed. Airplane mode is on."

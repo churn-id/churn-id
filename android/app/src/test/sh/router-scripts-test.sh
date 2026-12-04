@@ -316,6 +316,11 @@ set_up() {
 	head -c 65536 /dev/zero > "$root/overlay/churn-fill.3"
 	mkdir -p "$root/overlay/churn-turnover/9"
 	echo "# Churn's firewall rules" > "$root/etc/nftables.d/churn.nft"
+	mkdir -p "$root/lib/upgrade/keep.d"
+	echo /etc/nftables.d/ > "$root/lib/upgrade/keep.d/firewall4"
+	printf '%s\n' "# Churn's keep file" /etc/churn/ /etc/nftables.d/churn.nft /lib/upgrade/keep.d/churn \
+		> "$root/lib/upgrade/keep.d/churn"
+	# With the lines that earlier versions of the app added.
 	printf '%s\n' /etc/dropbear/ /etc/churn/ /etc/nftables.d/churn.nft > "$root/etc/sysupgrade.conf"
 	printf '%s\n' glconfig.general.airplane_mode=0 kmwan.modem_cpu.disabled=1 > "$root/tmp/uci"
 	echo "$CARD1" > "$root/tmp/imei7"
@@ -356,16 +361,21 @@ check "the free space is back" [ "$(free_kb)" -gt 900000 ]
 check "the firewall rules are gone" [ ! -e "$root/etc/nftables.d/churn.nft" ]
 check "and their chains" [ ! -s "$root/tmp/chains" ]
 check "Churn's folder is gone" [ ! -e "$root/etc/churn" ]
+check "Churn's keep file is gone (F12)" [ ! -e "$root/lib/upgrade/keep.d/churn" ]
+check "GL's keep file stays" [ -e "$root/lib/upgrade/keep.d/firewall4" ]
 check "sysupgrade.conf keeps only GL's line" [ "$(cat "$root/etc/sysupgrade.conf")" = /etc/dropbear/ ]
 
-echo "== restore.sh without GL's settings saved, and with the chains gone"
+echo "== restore.sh without GL's settings saved, with the chains gone, and without a keep file or lines"
 mkdir -p "$root/etc/churn"
 set_up
 echo > "$root/etc/churn/kmwan"
 rm "$root/etc/churn/log_file"
 : > "$root/tmp/chains"
+rm "$root/lib/upgrade/keep.d/churn"
+echo /etc/dropbear/ > "$root/etc/sysupgrade.conf"
 restore && status=0 || status=$?
 check "it exits with 0" [ "$status" -eq 0 ]
+check "sysupgrade.conf is as it was" [ "$(cat "$root/etc/sysupgrade.conf")" = /etc/dropbear/ ]
 check "GL's connection check has no setting, as before" [ -z "$(grep '^kmwan\.' "$root/tmp/uci")" ]
 check "GL's system log stays off" [ -z "$(setting 'system.@system[0].log_file')" ]
 check "the log service didn't reload" not called "log reload"
@@ -397,6 +407,22 @@ check "the zero files are gone" [ ! -e "$root/overlay/churn-zeros" ]
 check "no fill file is left" [ -z "$(find "$root/overlay" -maxdepth 1 -name 'churn-fill.*')" ]
 check "the free space is back" [ "$(free_kb)" -gt 900000 ]
 check "Churn's folder is gone" [ ! -e "$root/etc/churn" ]
+
+echo "== The lines in sysupgrade.conf that earlier versions of the app added"
+lines_gone() { on_router "$(cat "$scripts/sysupgrade-lines-gone.sh")"; }
+printf '%s\n' /etc/dropbear/ /etc/churn/ /etc/profile > "$root/etc/sysupgrade.conf"
+printf %s /etc/nftables.d/churn.nft >> "$root/etc/sysupgrade.conf"
+lines_gone && status=0 || status=$?
+check "it exits with 0" [ "$status" -eq 0 ]
+check "only GL's lines stay" [ "$(cat "$root/etc/sysupgrade.conf")" = "$(printf '%s\n' /etc/dropbear/ /etc/profile)" ]
+touch -d 2020-01-01 "$root/etc/sysupgrade.conf"
+lines_gone && status=0 || status=$?
+check "without them it exits with 0" [ "$status" -eq 0 ]
+check "and leaves the file as it was" [ "$(stat -c %Y "$root/etc/sysupgrade.conf")" = "$(date -d 2020-01-01 +%s)" ]
+rm "$root/etc/sysupgrade.conf"
+lines_gone && status=0 || status=$?
+check "without the file it exits with 0" [ "$status" -eq 0 ]
+check "and writes none" [ ! -e "$root/etc/sysupgrade.conf" ]
 
 echo "$failed failed"
 [ "$failed" -eq 0 ]

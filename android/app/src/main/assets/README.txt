@@ -15,7 +15,7 @@ IMEIs with every SIM swap: https://github.com/churn-id/churn-id
   restore.sh  writes the factory IMEIs back, deletes card, puts GL's log
               setting back, deletes Churn's zero files, puts GL's
               connection check setting back, removes Churn's firewall rules
-              and, last, deletes this folder
+              and keep file (below) and, last, deletes this folder
   zeros       a link to /overlay/churn-zeros, where Churn keeps its zero
               files (below)
 
@@ -41,8 +41,12 @@ one, and if you stop using Churn, write the factory IMEIs back over SSH:
   sh /etc/churn/restore.sh
 
 The script turns airplane mode on first and works without the app. Once
-it has undone everything else, it deletes this folder and its line in
-/etc/sysupgrade.conf, so the app treats the router as new.
+it has undone everything else, it deletes Churn's keep file and this
+folder, so the app treats the router as new.
 
 Firmware upgrades that keep settings keep this folder and the rules,
-because Churn lists both in /etc/sysupgrade.conf.
+because Churn lists both in its keep file, /lib/upgrade/keep.d/churn.
+GL's upgrades keep only what the files there list, not what
+/etc/sysupgrade.conf lists. A downgrade to an earlier firmware can delete
+everything a factory reset deletes, so write the factory IMEIs back before
+one too.

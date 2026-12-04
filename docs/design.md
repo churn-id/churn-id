@@ -273,28 +273,35 @@ files, in `/overlay/churn-zeros/` beside the router's own files. The script
 and the rules ship inside the app and are copied to the router, so the
 repository has no separate router component.
 
-- **Kept across firmware upgrades.** OpenWrt's upgrade with "keep settings"
-  keeps only listed paths, so the app adds `/etc/churn/` and the rules file
-  to `/etc/sysupgrade.conf`. Otherwise an upgrade would lose the factory
-  IMEIs and the record, and setup would run again and could record already
-  rewritten IMEIs as the factory ones. A factory reset still deletes both;
-  the README says to restore the factory IMEIs first. Nothing else on the
-  router keeps them: a search of the flash's other partitions found no
-  copy, and the label under the battery shows none (verified). If the
-  folder is lost anyway, setup can write the factory IMEIs back from the
-  phone's copy (section 7). Without that copy, as on another phone, setup
-  can't tell IMEIs that Churn wrote from the factory ones, so its text
-  names the case.
+- **Kept across firmware upgrades.** An upgrade with "keep settings" keeps
+  only listed paths, so the app lists `/etc/churn/`, the rules file and the
+  list itself in its keep file, `/lib/upgrade/keep.d/churn`. Otherwise an
+  upgrade would lose the factory IMEIs and the record, and setup would run
+  again and could record already rewritten IMEIs as the factory ones. GL's
+  upgrade on the Mudi 7 reads only the keep files in that folder: it copies
+  what they list aside, and the new firmware's first boot empties the
+  overlay and copies them back. OpenWrt's `sysupgrade` also reads
+  `/etc/sysupgrade.conf`, where earlier versions of the app listed the
+  folder and the rules. An upgrade from 4.10.0 to 4.10.4 lost the folder
+  that way and kept it with the keep file (verified on our router, and read
+  in GL's scripts). A factory reset still deletes both, and a downgrade from
+  4.10.4 to 4.10.0 did too, as a factory reset; the README says to restore
+  the factory IMEIs first. Nothing else on the router keeps them: a search
+  of the flash's other partitions found no copy, and the label under the
+  battery shows none (verified). If the folder is lost anyway, setup can
+  write the factory IMEIs back from the phone's copy (section 7). Without
+  that copy, as on another phone, setup can't tell IMEIs that Churn wrote
+  from the factory ones, so its text names the case.
 - **Deleted by a restore.** Once the restore script has undone everything
-  else, it deletes the folder, itself included, and the folder's line in
-  `/etc/sysupgrade.conf`. It still runs to its end, since the shell reads
-  it from the file it opened (verified with BusyBox 1.36.1 on a PC and on
-  our router). The flash then keeps none of Churn's files, which matters
-  when the router goes to someone else, and the app treats it as a new
-  router: it offers setup, which turns GL's log off again, rather than a
-  router screen that warns about the log the restore turned back on. Setup
-  reads the factory IMEIs from the modem, which has them back. A restore
-  that stops earlier keeps the folder, so it can run again.
+  else, it deletes the keep file and then the folder, itself included. It
+  still runs to its end, since the shell reads it from the file it opened
+  (verified with BusyBox 1.36.1 on a PC and on our router). The flash then
+  keeps none of Churn's files, which matters when the router goes to someone
+  else, and the app treats it as a new router: it offers setup, which turns
+  GL's log off again, rather than a router screen that warns about the log
+  the restore turned back on. Setup reads the factory IMEIs from the modem,
+  which has them back. A restore that stops earlier keeps the folder, so it
+  can run again.
 - **Zero files outside the folder.** The zero files (section 7) take about
   2.4 GB, so they stay out of `/etc/churn/`. In it, an upgrade that keeps
   settings would copy them with the folder, and anything that reads all of
@@ -303,19 +310,22 @@ repository has no separate router component.
   router's own files but outside them, and the folder links to them as
   `zeros`, next to the README that explains them. `du`, `grep -r`, `cp` and
   the `find` and `tar` that an upgrade runs take only the link (verified
-  with BusyBox 1.36.1 on a PC, and for `du` and the upgrade's list of
-  files on our router). Other places among the router's own files
-  are no better: `/root` is the user's home, `/opt` often holds external
-  storage, and `/tmp` and `/var` are in RAM.
-- **Updated with the app.** At every connection the app rewrites the README
-  and the restore script where they differ from its own copies, so a
-  router set up by an earlier version gets a script that undoes everything
-  the current version changes. Settings that a new version adds or
-  changes, such as other firewall rules, come with the next swap: step 3
-  puts them in place and last records the version (section 7). An app
-  older than the recorded version leaves the router alone and asks to be
-  updated. It would put back its own script, which doesn't undo what the
-  newer version changes, and its swaps would put back its own rules.
+  with BusyBox 1.36.1 on a PC, and for `du` and the upgrade's list of files
+  on our router). GL's upgrade deletes them with the rest of the overlay
+  (verified from 4.10.0 to 4.10.4), so the next swap's overwrite takes
+  minutes again, as the first one does. Other places among the router's own
+  files are no better: `/root` is the user's home, `/opt` often holds
+  external storage, and `/tmp` and `/var` are in RAM.
+- **Updated with the app.** At every connection the app rewrites the README,
+  the restore script and the keep file where they differ from its own
+  copies, so a router set up by an earlier version gets a script that undoes
+  everything the current version changes, and a keep file. Settings that a
+  new version adds or changes, such as other firewall rules, come with the
+  next swap: step 3 puts them in place and last records the version
+  (section 7). An app older than the recorded version leaves the router
+  alone and asks to be updated. It would put back its own script, which
+  doesn't undo what the newer version changes, and its swaps would put back
+  its own rules.
 - **Checked on every connection.** The app checks that the folder exists,
   that the card in slot 2 is the recorded card and that the IMEIs are its
   recorded pair (section 4), all read from the router. At every power-on
@@ -958,9 +968,6 @@ Hardware, other:
 
 - Do the built-in eSIM's short bursts at power-on carry the IMEI? Over LTE
   and 5G they shouldn't, but over 3G a network may ask for it (section 4).
-- Does GL's firmware ever write the IMEIs itself, for example after an
-  upgrade or a factory reset?
-- Does GL's upgrade page keep the paths listed in `/etc/sysupgrade.conf`?
 - Where is "Power On with Charger" stored, so the app can check it?
 - Should a rotation clear the modem's cached network state? The modem offers
   commands for it.

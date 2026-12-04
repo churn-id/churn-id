@@ -94,7 +94,7 @@ class RemovalTestTest {
         val folder = router.readChurnFolder()
         router.updateChurnFile("README.txt", "Churn's folder\n".toByteArray())
         router.updateChurnFile("restore.sh", "#!/bin/sh\n".toByteArray(), executable = true)
-        router.keepChurnFolder()
+        router.keepChurnFiles()
         if (folder.factory == null) {
             router.writeChurnFile("factory", "${factory.imei1}\n${factory.imei2}\n".toByteArray())
         }
@@ -183,7 +183,6 @@ class RemovalTestTest {
         Router(fake).writeImeis(factory)
         fake.files.remove(Router.FIREWALL)
         fake.loadedChains.clear()
-        fake.sysupgrade = fake.sysupgrade.lines().filter { it != Router.FIREWALL }.joinToString("\n")
         // GL's connection check as GL had it too.
         fake.files.remove("/etc/churn/kmwan")
         fake.kmwanSimDisabled = "0"
@@ -252,8 +251,8 @@ class RemovalTestTest {
     }
 
     @Test
-    fun removalTestStopsWhenRestoreShLeavesTheFolderInTheUpgrade() {
-        fake.restoreKeepsFolderLine = true
+    fun removalTestStopsWhenRestoreShLeavesTheKeepFile() {
+        fake.restoreKeepsKeepFile = true
         assertStopsAfterRestoreSh("F8", "F12")
     }
 
@@ -339,12 +338,6 @@ class RemovalTestTest {
     @Test
     fun removalTestStopsWhenRestoreShLeavesTheFirewallFile() {
         fake.restoreKeepsFirewallFile = true
-        assertStopsAfterRestoreSh("F11")
-    }
-
-    @Test
-    fun removalTestStopsWhenRestoreShLeavesTheFirewallInTheUpgrade() {
-        fake.restoreKeepsFirewallLine = true
         assertStopsAfterRestoreSh("F11")
     }
 

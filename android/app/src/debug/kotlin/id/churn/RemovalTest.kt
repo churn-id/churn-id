@@ -73,8 +73,11 @@ class RemovalTest(
                 if (router.churnFolderListing() != null) {
                     throw RouterException(Problem.UNEXPECTED_ANSWER, "${Router.CHURN} is still there after restore.sh")
                 }
-                if (router.upgradeKeeps("${Router.CHURN}/")) {
-                    throw RouterException(Problem.UNEXPECTED_ANSWER, "/etc/sysupgrade.conf still lists Churn's folder")
+                if (router.exists(Router.KEEP_FILE)) {
+                    throw RouterException(
+                        Problem.UNEXPECTED_ANSWER,
+                        "${Router.KEEP_FILE} is still there after restore.sh",
+                    )
                 }
                 report(Progress.FOLDER_GONE)
             }
@@ -115,7 +118,6 @@ class RemovalTest(
                 val left = listOfNotNull(
                     router.churnChains().takeIf { it.isNotEmpty() }?.joinToString(" "),
                     Router.FIREWALL.takeIf { router.firewallFile() != null },
-                    "its line in /etc/sysupgrade.conf".takeIf { router.upgradeKeeps(Router.FIREWALL) },
                 )
                 if (left.isNotEmpty()) {
                     throw RouterException(Problem.UNEXPECTED_ANSWER, "Churn's rules left: ${left.joinToString(", ")}")
