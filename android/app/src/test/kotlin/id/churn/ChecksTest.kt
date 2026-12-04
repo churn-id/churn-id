@@ -1252,8 +1252,20 @@ class ChecksTest {
             "/etc/config/route_policy",
             "/etc/config/system",
         )
-        assertEquals(CheckResult.Failed("Nothing but Churn wrote a file in /etc in the last 2 minutes."), run("H19"))
+        assertEquals(
+            CheckResult.Failed("No file in /etc changed in the last 2 minutes, leaving out the ones Churn writes."),
+            run("H19"),
+        )
         fake.etcWritten = emptyList()
+        assertTrue(run("H19") is CheckResult.Failed)
+    }
+
+    @Test
+    fun etcCheckDoesNotApplyInAirplaneMode() {
+        fake.airplaneMode = true
+        fake.etcWritten = emptyList()
+        assertEquals(CheckResult.NotApplicable(R.string.reason_airplane_mode_on), run("H19"))
+        fake.airplaneMode = false
         assertTrue(run("H19") is CheckResult.Failed)
     }
 

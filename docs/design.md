@@ -796,8 +796,11 @@ Choices and their effects:
   it from loading any rules at the next boot (inferred).
 - Time sync waits for the tunnel now, and the tunnel needs a clock no
   earlier than at its last handshake. The router's clock resumes from its
-  last write to `/etc`, which GL makes every minute, so the tunnel came up
-  after a reboot (verified). At worst, it waits about a minute (inferred).
+  last write to `/etc`, which GL makes every minute while airplane mode is
+  off, so the tunnel came up after a reboot (verified). At worst, it waits
+  about a minute (inferred). In airplane mode GL writes there only when
+  something changes (verified), but turning airplane mode on is such a
+  change, and it comes after the tunnel's last handshake (inferred).
 - The rules cover only the SIM. Over another uplink, such as a hotel's
   Wi-Fi or a cable to a hotel's network, everything works as it did
   without them: devices' traffic goes through the VPN with the Enhanced
