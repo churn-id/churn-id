@@ -39,7 +39,7 @@ jobs:
 
       - name: Lint the shell scripts
         if: ${{ !cancelled() }}
-        run: shellcheck -S warning android/app/src/main/assets/restore.sh android/app/src/test/sh/*.sh
+        run: shellcheck -S warning android/app/src/main/assets/restore.sh android/app/src/test/sh/*.sh android/install-coverage.sh
 
       - name: Check that the website matches the store listing and the icon
         if: ${{ !cancelled() }}
