@@ -55,6 +55,7 @@ sealed interface CheckResult {
 /** The firmware and the modem we tested Churn with, as [Router.platform] reads them. */
 val TESTED_PLATFORMS = listOf(
     Platform(gl = "4.10.0", openwrt = "23.05.4", modem = "Quectel RG650V-EU", revision = "RG650VEU00ADR02A04G8G"),
+    Platform(gl = "4.10.4", openwrt = "23.05.4", modem = "Quectel RG650V-EU", revision = "RG650VEU00ADR02A04G8G"),
 )
 
 /** The checks, in the order of their claims in router-tests.md. */
@@ -758,15 +759,18 @@ private val CHURN_ETC_FILES = listOf(
 )
 
 /**
- * Whether something other than Churn wrote a file in `/etc` in the last 2 minutes. GL does every minute, so the
- * clock, which resumes after a power-on from the newest file there, starts about where it stopped.
+ * Whether something other than Churn wrote a file in `/etc` in the last 2 minutes. GL does every minute while airplane
+ * mode is off, so the clock, which resumes after a power-on from the newest file there, starts about where it stopped.
+ * In airplane mode GL writes there only when something changes, such as airplane mode itself, which goes on after the
+ * tunnel's last handshake.
  */
 private fun etcWritten(router: Router): CheckResult {
     if (router.uptimeSeconds() < 120) return CheckResult.NotApplicable(R.string.reason_just_started)
+    if (router.airplaneMode()) return CheckResult.NotApplicable(R.string.reason_airplane_mode_on)
     val written = router.etcFilesWritten(minutes = 2)
         .filterNot { it in CHURN_ETC_FILES || it.startsWith("${Router.CHURN}/") }
     if (written.isNotEmpty()) return CheckResult.Passed
-    return CheckResult.Failed("Nothing but Churn wrote a file in /etc in the last 2 minutes.")
+    return CheckResult.Failed("No file in /etc changed in the last 2 minutes, leaving out the ones Churn writes.")
 }
 
 /** The mode of each file that Churn writes in its folder, as `ls` shows it. */

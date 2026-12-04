@@ -13,11 +13,12 @@ test and tier 4's leak watch; the rest of tier 4 is done by hand, and
 in order. The app's unit tests run in CI against a
 simulated Mudi 7 (`FakeRouter`) built from these claims, so a claim that
 turns out wrong makes the simulation wrong too. *Verified* means we
-observed it by hand on a Mudi 7 with GL firmware 4.10.0 and a Quectel
-RG650V-EU modem; *inferred* means not yet tested; *open* means one of the
-open questions in design.md or development.md. A claim becomes *verified*
-only through a manual run of its test that is dated and documented in an
-issue, and its status then names that issue.
+observed it by hand on a Mudi 7 with a Quectel RG650V-EU modem and GL
+firmware 4.10.0, or the firmware that the status's issue names; *inferred*
+means not yet tested; *open* means one of the open questions in design.md
+or development.md. A claim becomes *verified* only through a manual run of
+its test that is dated and documented in an issue, and its status then
+names that issue.
 
 Each claim has an ID, a letter for its section and a number, such as M3.
 The app's checks, commit messages and pull requests name claims by their
@@ -357,7 +358,7 @@ design.md, section 6.
 
 | ID | Claim | Status | Check | Tier |
 | --- | --- | --- | --- | --- |
-| P1 | GL firmware 4.10.0 (OpenWrt 23.05.4), modem Quectel RG650V-EU | verified | Read `/etc/glversion`, `/etc/openwrt_release` and `ATI`, and compare with the versions we tested | 1 |
+| P1 | GL firmware 4.10.0 or 4.10.4 (OpenWrt 23.05.4), modem Quectel RG650V-EU | 4.10.0 verified, 4.10.4 verified (#218) | Read `/etc/glversion`, `/etc/openwrt_release` and `ATI`, and compare with the versions we tested | 1 |
 | P2 | The firmware has `flock`, `curl`, `ubus`, `fw4`, `nft` and `jsonfilter` | verified (#153) | `command -v` for each | 1, blocks |
 | P3 | The firmware has `md5sum`, which the debug log uses | verified (#210) | `command -v md5sum` | 1 |
 | P4 | AT commands work through `gl_modem -B cpu AT` | verified | `AT+CFUN?` answers, ending with `OK` | 1, blocks |
@@ -558,7 +559,7 @@ and 10.
 | H16 | With the zero files in place, an overwrite takes under a minute and a half | verified: 39 to 44 s, and about 57 s since it turns ext4's journal over (#174) | Time the removal test's second clearing | 2 |
 | H17 | The SSH connection stays open through the overwrite, which prints nothing for minutes | verified (#210) | The removal test's first clearing, which fills about 2.9 GB | 2 |
 | H18 | The flash rates its own wear, and reported under 10% used on our router after our tests | verified | `life_time` and `pre_eol_info` in `/sys/block/mmcblk0/device/`, which the debug log records at every connection; the check also fails once the flash warns that its life or its spare blocks are running out | 1 |
-| H19 | GL writes files in `/etc` every minute, so with the log's file off, the clock after a power-on still resumes from about the time of the power-off | verified with the SIM online | The files in `/etc` that something other than Churn wrote in the last 2 minutes, from 2 minutes after a power-on, in airplane mode too | 1 |
+| H19 | GL writes files in `/etc` every minute while airplane mode is off, so with the log's file off, the clock after a power-on still resumes from about the time of the power-off. In airplane mode it writes there only when something changes, such as airplane mode itself, so the clock resumes from no earlier than the tunnel's last handshake | every minute verified with the SIM online; in airplane mode, only at changes verified (#218), the clock after the handshake inferred | The files in `/etc` that something other than Churn wrote in the last 2 minutes, from 2 minutes after a power-on, with airplane mode off | 1 |
 | H20 | The clearing's writes keep the mode, owner and group of GL's card files, since it writes them through a copy made with BusyBox's `cp -p` | verified (#153) | The removal test writes GL's card files again unchanged, as a clearing writes them, and compares `ls -ln` before and after | 2 |
 | H21 | The overwrite's fill leaves at most 64 kB of the overlay free | verified (#210) | The overwrite prints the free space after its fill and fails above 64 kB, at the removal test's clearings as at every swap | 2 |
 | H22 | After a clearing, the raw partition holds no copy of the name of a file deleted before its overwrite, such as the EID that names an eSIM record | verified (#174); before the overwrite turned ext4's journal over, our router still held such a name after the second clearing (#122) | The removal test's probe: a file named by 32 made-up digits, deleted after a sync before the second clearing; afterwards, its name is counted on the raw partition, which has to hold the name of the probe's other file | 2 |
@@ -572,16 +573,16 @@ From development.md, "Files on the router", and design.md, section 5.
 | --- | --- | --- | --- | --- |
 | F1 | `/etc/churn/` and its files have the modes and contents development.md lists | contents verified by the app, modes inferred | Modes, owners and the records' sizes, and that only root may read any other file there; the app itself rewrites `README.txt` and `restore.sh` at every connection where they differ from its copies | 1, blocks |
 | F2 | `/etc/churn/` is listed in Churn's keep file, `/lib/upgrade/keep.d/churn` | verified by the app | The line is there | 1, blocks |
-| F3 | With the firewall rules, `/etc/nftables.d/churn.nft` is listed in Churn's keep file | open | The line is there | 1 |
+| F3 | With the firewall rules, `/etc/nftables.d/churn.nft` is listed in Churn's keep file | verified (#218) | The line is there | 1 |
 | F4 | `/etc/churn/zeros` links to `/overlay/churn-zeros`, and `du`, `grep -r`, `cp` and the `find` and `tar` that an upgrade runs take only the link | `du` and the upgrade's list verified on our router (#210), `grep -r` and `cp` with BusyBox 1.36.1 on a PC | After a clearing, `readlink` gives the link's target, `du -sk /etc/churn` counts under 1 MB, and `sysupgrade -l` lists the link but no zero file | 1 |
-| F5 | GL's firmware never writes the IMEIs itself, also not at an upgrade or a factory reset | at every connection and after a factory reset verified (#210); after upgrades from 4.10.0 to 4.10.4 and a downgrade back verified on our router (2026-12-03) | At every connection, while the recorded card answers in slot 2, the IMEIs are its recorded pair (tier 1); after an upgrade, they are the ones from before it (tier 3); after a factory reset, they are the pair Churn last wrote (tier 4) | 1, 3, 4 |
-| F6 | A firmware upgrade with "keep settings" keeps `/etc/churn/`, the link `zeros` in it included, Churn's firewall rules, the log's file off and GL's connection check off for the SIM | upgrades from 4.10.0 to 4.10.4 on our router (2026-12-03): the folder verified with the keep file written by hand, lost without it; the rules, the log's file and the connection check verified without it; the link open | Upgrade, then check the folder, the link, the rules, `log_file` and `kmwan.modem_cpu.disabled` | 3 |
+| F5 | GL's firmware never writes the IMEIs itself, also not at an upgrade or a factory reset | at every connection and after a factory reset verified (#210); after upgrades from 4.10.0 to 4.10.4 and a downgrade back verified (#218) | At every connection, while the recorded card answers in slot 2, the IMEIs are its recorded pair (tier 1); after an upgrade, they are the ones from before it (tier 3); after a factory reset, they are the pair Churn last wrote (tier 4) | 1, 3, 4 |
+| F6 | A firmware upgrade with "keep settings" keeps `/etc/churn/`, the link `zeros` in it included, Churn's firewall rules, the log's file off and GL's connection check off for the SIM | upgrades from 4.10.0 to 4.10.4 (#218): the folder verified with the keep file written by hand, lost without it; the rules, the log's file and the connection check verified without it; the link open | Upgrade, then check the folder, the link, the rules, `log_file` and `kmwan.modem_cpu.disabled` | 3 |
 | F7 | `restore.sh` writes, reads back and saves the factory IMEIs, with the radio off | verified (#210) | Run it, then read the IMEIs and the radio, and write the earlier IMEIs back (tier 2); read the IMEIs after a reboot (tier 3) | 2, 3 |
 | F8 | `restore.sh` then deletes Churn's record of the card | verified (#210) | Run it, then check that `/etc/churn/card` is gone, with the folder (tier 2) | 2 |
 | F9 | `restore.sh` then sets GL's `log_file` back from Churn's copy, and deletes the copy | verified (#210) | Run it, then compare the setting with the copy read before; the copy goes with the folder (tier 2) | 2 |
 | F10 | `restore.sh` then deletes `/overlay/churn-zeros`, the link to it, any fill files and any folder of the journal's turnover | verified (#210) | Run it, then check that the folder, any fill files or turnover's folder and the link are gone, and that the free space grew by what they took, less 16 MB for what GL writes meanwhile (tier 2) | 2 |
 | F11 | `restore.sh` then removes Churn's firewall rules | verified (#210) | Run it, then check that the chains and the file are gone (tier 2) | 2 |
-| F12 | `restore.sh` last deletes Churn's keep file and `/etc/churn/`, and still runs to its end | verified (#210), the keep file with BusyBox 1.36.1 on a PC | Run it, then check that the keep file and the folder are gone and that it printed its last message, and write the folder back (tier 2) | 2 |
+| F12 | `restore.sh` last deletes Churn's keep file and `/etc/churn/`, and still runs to its end | verified (#210), the keep file (#218) | Run it, then check that the keep file and the folder are gone and that it printed its last message, and write the folder back (tier 2) | 2 |
 | F13 | A factory reset deletes `/etc/churn/`, Churn's firewall rules and its zero files | verified (#210) | Factory reset after a swap, and set the router up again (F14). It also resets GL's settings, so only the removal comes after it | 4 |
 | F14 | After a factory reset without `restore.sh`, setup takes the factory IMEIs from the phone's copy, since the modem has the pair Churn last wrote (F5) | verified (#210) | Set the router up after the factory reset: the setup screen says that it took the copy, and the router screen warns until the next swap | 4 |
 | F15 | `restore.sh` then sets GL's `kmwan.modem_cpu.disabled` back from Churn's copy, or deletes it for an empty copy, and deletes the copy | verified (#210) | Run it, then compare the setting with the copy read before; the copy goes with the folder (tier 2) | 2 |

@@ -97,11 +97,12 @@ for it.
 
 ## What you need
 
-- A GL.iNet Mudi 7 (GL-E5800). We test with GL firmware 4.10.0. The app
-  checks the router before each swap and stops if a check it relies on
-  fails, for example after a firmware upgrade. Not everything Churn relies
-  on can be checked that way: [router-tests.md](docs/router-tests.md)
-  lists what we have verified and what not yet.
+- A GL.iNet Mudi 7 (GL-E5800). We test with GL firmware 4.10.4 and
+  4.10.0. The app checks the router before each swap and stops if a check
+  it relies on fails, for example after a firmware upgrade. Not everything
+  Churn relies on can be checked that way:
+  [router-tests.md](docs/router-tests.md) lists what we have verified and
+  what not yet.
 - An Android phone running a system built for privacy, such as GrapheneOS.
 - A USB-C cable to connect the phone to the router, ideally the router's
   own cable.
