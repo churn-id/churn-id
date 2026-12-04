@@ -63,7 +63,7 @@ class RemovalTestTest {
         router.writeImeis(card.imeis)
         router.installFirewall()
         router.turnSimConnectionCheckOff()
-        router.clearHistory(card.iccid)
+        router.clearHistory(card.iccid, esimImei = Imei.random(SecureRandom(), factory).imei1)
         router.recordVersion(version)
         fake.airplaneMode = false
         fake.trayCard = null
@@ -98,7 +98,7 @@ class RemovalTestTest {
         if (folder.factory == null) {
             router.writeChurnFile("factory", "${factory.imei1}\n${factory.imei2}\n".toByteArray())
         }
-        router.clearHistory(keepIccid, overwrite = false)
+        router.clearHistory(keepIccid, esimImei = Imei.random(SecureRandom(), factory).imei1, overwrite = false)
     }
 
     private fun run() = test.run(version, SecureRandom()) { saves += it }
@@ -139,9 +139,9 @@ class RemovalTestTest {
                 Progress.AIRPLANE_MODE_ON, Progress.RADIO_OFF, Progress.SLOT2_ON_ESIM, Progress.NO_PROFILE,
                 Progress.SIM1_EMPTY, Progress.RESTORED, Progress.FACTORY_IMEIS, Progress.FOLDER_GONE,
                 Progress.LOG_SETTING_BACK, Progress.LOG_WRITTEN, Progress.ZERO_FILES_GONE,
-                Progress.CONNECTION_CHECK_BACK, Progress.FIREWALL_GONE, Progress.SET_UP_AGAIN,
-                Progress.CARD_FILE_MODES_KEPT, Progress.CLEARING_HISTORY, Progress.CONNECTION_KEPT,
-                Progress.RESERVE_BACK, Progress.CARD_FILES_PARSE,
+                Progress.CONNECTION_CHECK_BACK, Progress.ESIM_IMEI_FACTORY, Progress.FIREWALL_GONE,
+                Progress.SET_UP_AGAIN, Progress.CARD_FILE_MODES_KEPT, Progress.CLEARING_HISTORY,
+                Progress.CONNECTION_KEPT, Progress.ESIM_IMEI_NEW, Progress.RESERVE_BACK, Progress.CARD_FILES_PARSE,
                 Progress.ZEROS_KEEP_SPACE, Progress.READING_PARTITION, Progress.IMSIS_GONE, Progress.ICCIDS_GONE,
                 Progress.CLEARING_HISTORY, Progress.FREE_SPACE_FILLED, Progress.CLEARED_QUICKLY,
                 Progress.READING_PROBE, Progress.NAMES_GONE, Progress.OLD_CONTENT_GONE, Progress.REMOVAL_PASSED,
@@ -254,6 +254,28 @@ class RemovalTestTest {
     fun removalTestStopsWhenRestoreShLeavesTheKeepFile() {
         fake.restoreKeepsKeepFile = true
         assertStopsAfterRestoreSh("F8", "F12")
+    }
+
+    @Test
+    fun removalTestStopsWhenRestoreShLeavesTheEsimManagersImei() {
+        fake.restoreKeepsEsimImei = true
+        assertStopsAfterRestoreSh("F16")
+    }
+
+    @Test
+    fun removalTestPassesWithoutTheEsimManagersImei() {
+        // As on a firmware without GL's eSIM manager, or before it wrote the file.
+        fake.files.remove(FakeRouter.ESIM_IMEI)
+        run()
+        assertEquals(2, progress.count { it == Progress.NO_ESIM_IMEI })
+        assertTrue(Progress.REMOVAL_PASSED in progress)
+        assertNull(fake.files[FakeRouter.ESIM_IMEI])
+    }
+
+    @Test
+    fun removalTestStopsWhenTheEsimManagerWritesItsImeiBack() {
+        fake.esimManagerKeepsImei = true
+        assertStopsAfterTheClearing("H25")
     }
 
     @Test
@@ -723,8 +745,8 @@ class RemovalTestTest {
         run()
         assertEquals(
             setOf(
-                "F7", "F8", "F9", "F10", "F11", "F12", "F15", "H3", "H10", "H11", "H13", "H14", "H15", "H16", "H17",
-                "H20", "H21", "H22", "H23",
+                "F7", "F8", "F9", "F10", "F11", "F12", "F15", "F16", "H3", "H10", "H11", "H13", "H14", "H15", "H16",
+                "H17", "H20", "H21", "H22", "H23", "H25",
             ),
             claims,
         )

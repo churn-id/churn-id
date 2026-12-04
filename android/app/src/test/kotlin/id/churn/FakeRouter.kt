@@ -319,6 +319,18 @@ class FakeRouter : Shell {
     /** For a restore.sh that leaves Churn's keep file, against F12. Only the removal test's tests use it. */
     var restoreKeepsKeepFile = false
 
+    /**
+     * For a restore.sh that leaves the eSIM manager's own IMEI as it was, against F16. Only the removal test's tests use
+     * it.
+     */
+    var restoreKeepsEsimImei = false
+
+    /**
+     * For an eSIM manager that writes the IMEI it read at its start back over the one the app wrote, against H25. Only
+     * the removal test's tests use it.
+     */
+    var esimManagerKeepsImei = false
+
     /** The card in the SIM 1 tray, which Churn never uses. */
     var tray1Card: Card? = null
     var scheduledReboot = false
@@ -393,7 +405,8 @@ class FakeRouter : Shell {
      * tests use it.
      */
     var poweroffIgnored = false
-    val files = mutableMapOf<String, ByteArray>()
+    /** The router's files, with the eSIM manager's own IMEI as it wrote it: IMEI 1 of an earlier card. */
+    val files = mutableMapOf(ESIM_IMEI to EARLIER_IMEI1.toByteArray())
 
     /** The modes that the app gave [files], as chmod takes them, such as 600. */
     val modes = mutableMapOf<String, String>()
@@ -843,7 +856,8 @@ class FakeRouter : Shell {
         Regex("""cp -p (\S+) \S+\.new && cat > \S+\.new && mv \S+ \S+""").matchEntire(command)?.let {
             val path = it.groupValues[1]
             if (path !in files) return Output(1, ByteArray(0), "cp: can't stat '$path': No such file or directory\n")
-            freed(files.put(path, input!!))
+            val before = files.put(path, input!!)
+            if (path == ESIM_IMEI && esimManagerKeepsImei) files[path] = before!! else freed(before)
             if (copyDropsModes) cardFileModes.remove(path)
             return ok("")
         }
@@ -1427,10 +1441,11 @@ class FakeRouter : Shell {
 
     /**
      * restore.sh as [Router.restoreFactoryImeis] runs it, by its effects as the script in the app's assets has them:
-     * airplane mode on, the factory IMEIs written and saved, Churn's record of the card deleted, GL's setting for the
-     * system log put back, the zero files deleted, GL's setting for its connection check over the SIM put back,
-     * Churn's firewall rules removed, Churn's keep file and any lines in /etc/sysupgrade.conf from earlier versions of
-     * the app deleted and, last, Churn's folder deleted.
+     * airplane mode on, the factory IMEIs written and saved, Churn's record of the card deleted, the factory IMEI 1 as
+     * the eSIM manager's own IMEI, if it has the file, GL's setting for the system log put back, the zero files
+     * deleted, GL's setting for its connection check over the SIM put back, Churn's firewall rules removed, Churn's
+     * keep file and any lines in /etc/sysupgrade.conf from earlier versions of the app deleted and, last, Churn's
+     * folder deleted.
      */
     private fun restore(): Output {
         // Only an app that runs restore.sh on a router it didn't set up gets here.
@@ -1447,6 +1462,7 @@ class FakeRouter : Shell {
             savedImeis = null
         }
         freed(files.remove("/etc/churn/card"))
+        if (!restoreKeepsEsimImei && ESIM_IMEI in files) freed(files.put(ESIM_IMEI, factory[0].toByteArray()))
         if (!restoreKeepsLogOff) {
             files.remove("/etc/churn/log_file")?.let {
                 freed(it)
@@ -1562,6 +1578,10 @@ class FakeRouter : Shell {
         const val APN_HISTORY = "/etc/config/cellular/history_apn_database.json"
         const val ESIM_DB = "/root/esim/db"
         const val ESIM_LOG = "/root/esim/log.txt"
+        const val ESIM_IMEI = "/root/esim/imei"
+
+        /** IMEI 1 of a card that the router had before, with the factory TAC. */
+        const val EARLIER_IMEI1 = "356090211239992"
 
         /** What `uci get` answers for a setting in one of the [brokenConfigs], as OpenWrt's uci words a parse error. */
         const val UCI_PARSE_ERROR = "uci: Parse error (invalid command) at line 12, byte 1"

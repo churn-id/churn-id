@@ -262,7 +262,8 @@ Churn keeps its files on the router in `/etc/churn/`, readable by root
 only: a README explaining the folder, the factory IMEIs, the record of the
 current card (section 4), the version of the app that ran the last swap, a
 restore script and a link to the zero files.
-The script writes the factory IMEIs back, deletes the record, puts back
+The script writes the factory IMEIs back, deletes the record, gives GL's
+eSIM manager the factory IMEI 1 back as its own IMEI, puts back
 GL's setting for its system log, deletes Churn's zero files, puts back
 GL's setting for its connection check, removes Churn's firewall rules (all
 section 7) and last deletes the folder itself;
@@ -828,7 +829,13 @@ record outlasts power-offs and swaps (all verified; development.md,
 - **GL's card files** keep each card's settings, such as its APN, PIN and
   roaming, under its ICCID, and are never pruned.
 - **GL's eSIM manager** keeps a record of each eSIM chip's profiles, and a
-  log.
+  log. It also keeps an IMEI of its own in a file, which it writes from the
+  modem's IMEI 1 when it finds the file missing, as after a factory reset
+  or a firmware upgrade, and then leaves alone (inferred). On a router with
+  Churn that
+  is the IMEI 1 of the card in use then: after the upgrade to 4.10.4, ours
+  held the IMEI 1 of the card in use at the upgrade, and the next swap's
+  clearing left it there (seen on our router).
 
 Whoever gets hold of the router or its admin password can read this
 record, which links the router's cards to each other. So the app clears the
@@ -840,7 +847,8 @@ IMEIs:
 2. It deletes the log files.
 3. It removes every card but the current one, at step 3 the new one, from
    GL's card files and the eSIM manager's records, and empties the eSIM
-   manager's log.
+   manager's log. It gives the eSIM manager a new random IMEI of its own,
+   with the TAC of the factory IMEI 1 (section 4).
 4. Except at setup, it overwrites the flash's free space with zeros. A
    deleted file stays readable on the raw partition until something
    overwrites it: before the clearing, the partition held 460 copies of an
@@ -856,6 +864,15 @@ Choices and their effects:
 - The restore script puts the log setting back (section 5), and GL writes
   the log's file again (verified), but what the app deleted, the old
   cards' settings included, doesn't come back.
+- The eSIM manager's own IMEI becomes a random one rather than the
+  factory IMEI 1, which GL kept there before Churn. Either names no
+  earlier card. But the eSIM manager most likely sends its IMEI to its
+  provider's server, over a channel that runs only while a profile on the
+  built-in eSIM is online (inferred; development.md, "eSIM profiles"). A
+  random one, new at every swap, tells that server nothing if someone uses
+  the built-in eSIM against rule 6, where the factory IMEI 1 would name
+  the router at every swap. The restore script writes the factory IMEI 1
+  back (section 5).
 - A card used again after a clearing has lost its settings, so GL treats
   it as new. It searches for a working APN once, trying the APNs it knows
   for the card's network until one works, and saves that one again

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Churn: writes the router's factory IMEIs back, from /etc/churn/factory,
-# deletes Churn's record of the card in SIM 2, puts back GL's setting for
+# deletes Churn's record of the card in SIM 2, gives GL's eSIM manager the
+# factory IMEI 1 back as its own IMEI, puts back GL's setting for
 # saving the system log, deletes Churn's zero files, puts back GL's setting
 # for its connection check over the SIM, removes Churn's firewall rules
 # and its keep file for firmware upgrades and, last, deletes /etc/churn/
@@ -12,6 +13,7 @@
 DIR=/etc/churn
 FIREWALL=/etc/nftables.d/churn.nft
 KEEP=/lib/upgrade/keep.d/churn
+ESIM_IMEI=/root/esim/imei
 
 fail() {
 	echo "$1" >&2
@@ -54,6 +56,16 @@ at 'AT+QPRTPARA=1' | grep -q '^OK' || fail "The IMEIs are written but not saved,
 
 # The record gives the card in SIM 2 IMEIs the router no longer has.
 rm -f "$DIR/card" || fail "The factory IMEIs are back, but deleting $DIR/card failed."
+
+# GL's eSIM manager keeps an IMEI of its own, which the app makes a random
+# one at every clearing. It gets the factory IMEI 1 back, which GL kept
+# there before Churn, as GL writes it, without a line break, through a copy
+# that keeps the file's mode, owner and group.
+if [ -e "$ESIM_IMEI" ]; then
+	cp -p "$ESIM_IMEI" "$ESIM_IMEI.new" && printf '%s' "$imei1" > "$ESIM_IMEI.new" &&
+		mv "$ESIM_IMEI.new" "$ESIM_IMEI" ||
+		fail "The factory IMEIs are back, but writing IMEI 1 to $ESIM_IMEI failed."
+fi
 
 # GL's system log goes back to the flash file it went to before Churn turned
 # that off.

@@ -32,7 +32,7 @@ enum class Progress {
     POWER_CYCLES_PASSED, CARD_READY, GOING_ONLINE, SIM_PACKETS,
     FRAGMENTS_UNCLEAR, INTERFACES_CHANGED, LEAK_WATCH_PASSED, SIM_ONLY, TUNNEL_MADE_ANEW, WIREGUARD_MATCHED,
     WIREGUARD_UNCLEAR, HANDSHAKE, CLOCK_SYNCED, TURN_AIRPLANE_MODE_OFF, CONNECTION_CHECK_OFF,
-    CONNECTION_CHECK_RESTARTED, CONNECTION_CHECK_BACK, SWITCHING_AGAIN,
+    CONNECTION_CHECK_RESTARTED, CONNECTION_CHECK_BACK, SWITCHING_AGAIN, ESIM_IMEI_FACTORY, NO_ESIM_IMEI, ESIM_IMEI_NEW,
 }
 
 /**
@@ -189,9 +189,10 @@ open class Swap(
             throw e
         }
         report(Progress.NEW_IMEIS)
-        // Only now that the new card is in use: it is the one to keep, and the old cards' records go.
+        // Only now that the new card is in use: it is the one to keep, and the old cards' records go. The eSIM
+        // manager's own IMEI becomes one that no card has.
         report(Progress.CLEARING_HISTORY)
-        router.clearHistory(card.iccid)
+        router.clearHistory(card.iccid, esimImei = Imei.random(random, factory).imei1)
         // The clearing reloads GL's log service and fills the flash for a moment.
         checkRadioOff()
         // So that a later version knows which of its settings this one put in place.
