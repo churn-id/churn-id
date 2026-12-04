@@ -55,6 +55,7 @@ sealed interface CheckResult {
 /** The firmware and the modem we tested Churn with, as [Router.platform] reads them. */
 val TESTED_PLATFORMS = listOf(
     Platform(gl = "4.10.0", openwrt = "23.05.4", modem = "Quectel RG650V-EU", revision = "RG650VEU00ADR02A04G8G"),
+    Platform(gl = "4.10.4", openwrt = "23.05.4", modem = "Quectel RG650V-EU", revision = "RG650VEU00ADR02A04G8G"),
 )
 
 /** The checks, in the order of their claims in router-tests.md. */

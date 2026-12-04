@@ -53,8 +53,11 @@ class ChecksTest {
     }
 
     @Test
-    fun platformCheckPassesOnTheFirmwareAndModemWeTested() {
-        assertEquals(CheckResult.Passed, run("P1"))
+    fun platformCheckPassesOnEachFirmwareAndModemWeTested() {
+        for (gl in listOf("4.10.0", "4.10.4")) {
+            fake.glVersion = gl
+            assertEquals(gl, CheckResult.Passed, run("P1"))
+        }
     }
 
     @Test

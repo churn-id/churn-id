@@ -13,11 +13,12 @@ test and tier 4's leak watch; the rest of tier 4 is done by hand, and
 in order. The app's unit tests run in CI against a
 simulated Mudi 7 (`FakeRouter`) built from these claims, so a claim that
 turns out wrong makes the simulation wrong too. *Verified* means we
-observed it by hand on a Mudi 7 with GL firmware 4.10.0 and a Quectel
-RG650V-EU modem; *inferred* means not yet tested; *open* means one of the
-open questions in design.md or development.md. A claim becomes *verified*
-only through a manual run of its test that is dated and documented in an
-issue, and its status then names that issue.
+observed it by hand on a Mudi 7 with a Quectel RG650V-EU modem and GL
+firmware 4.10.0, or the firmware that the status's issue names; *inferred*
+means not yet tested; *open* means one of the open questions in design.md
+or development.md. A claim becomes *verified* only through a manual run of
+its test that is dated and documented in an issue, and its status then
+names that issue.
 
 Each claim has an ID, a letter for its section and a number, such as M3.
 The app's checks, commit messages and pull requests name claims by their
@@ -357,7 +358,7 @@ design.md, section 6.
 
 | ID | Claim | Status | Check | Tier |
 | --- | --- | --- | --- | --- |
-| P1 | GL firmware 4.10.0 (OpenWrt 23.05.4), modem Quectel RG650V-EU | verified | Read `/etc/glversion`, `/etc/openwrt_release` and `ATI`, and compare with the versions we tested | 1 |
+| P1 | GL firmware 4.10.0 or 4.10.4 (OpenWrt 23.05.4), modem Quectel RG650V-EU | 4.10.0 verified, 4.10.4 verified (#218) | Read `/etc/glversion`, `/etc/openwrt_release` and `ATI`, and compare with the versions we tested | 1 |
 | P2 | The firmware has `flock`, `curl`, `ubus`, `fw4`, `nft` and `jsonfilter` | verified (#153) | `command -v` for each | 1, blocks |
 | P3 | The firmware has `md5sum`, which the debug log uses | verified (#210) | `command -v md5sum` | 1 |
 | P4 | AT commands work through `gl_modem -B cpu AT` | verified | `AT+CFUN?` answers, ending with `OK` | 1, blocks |
