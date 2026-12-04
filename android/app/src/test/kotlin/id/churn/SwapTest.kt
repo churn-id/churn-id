@@ -428,6 +428,21 @@ class SwapTest {
     }
 
     @Test
+    fun step3GivesTheEsimManagerAnImeiThatNoCardHas() {
+        prepareAndRestart()
+        val card = giveNewImeis()!!
+        val esimImei = fake.files[FakeRouter.ESIM_IMEI]!!.toString(Charsets.US_ASCII)
+        assertTrue(Imei.isValid(esimImei))
+        assertEquals(Imei.tac(factory.imei1), Imei.tac(esimImei))
+        assertTrue(esimImei !in listOf(FakeRouter.EARLIER_IMEI1, factory.imei1, card.imeis.imei1, card.imeis.imei2))
+        // A new one at every step 3.
+        fake.trayCard = FakeRouter.Card("8941000000000000023F", "228010000000002")
+        prepareAndRestart()
+        giveNewImeis()
+        assertTrue(fake.files[FakeRouter.ESIM_IMEI]!!.toString(Charsets.US_ASCII) != esimImei)
+    }
+
+    @Test
     fun step3StopsIfTheRadioComesOnWhileClearing() {
         // With the switch on, the rules in place and GL's connection check off, the log service's reload is step 3's
         // only reload.

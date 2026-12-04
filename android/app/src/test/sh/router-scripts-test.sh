@@ -23,6 +23,8 @@ FACTORY1=356090215000002
 FACTORY2=356090215000077
 CARD1=356090211234563
 CARD2=356090211235313
+# What GL's eSIM manager wrote for its own IMEI: IMEI 1 of an earlier card.
+EARLIER1=356090211239992
 ICCID=8941000000000000015
 # Made up, of 32 digits as an EID that names an eSIM record.
 EID1=89049032000000000000000000000017
@@ -327,8 +329,12 @@ set_up() {
 	echo "$CARD2" > "$root/tmp/imei11"
 	rm -f "$root/tmp/saved7" "$root/tmp/saved11"
 	printf '%s\n' churn_sim churn_route churn_dns > "$root/tmp/chains"
+	mkdir -p "$root/root/esim"
+	printf %s "$EARLIER1" > "$root/root/esim/imei"
+	chmod 640 "$root/root/esim/imei"
 	: > "$root/tmp/calls"
 }
+esim_imei() { cat "$root/root/esim/imei"; }
 setting() { awk -F= -v k="$1" '$1 == k { print substr($0, length(k) + 2) }' "$root/tmp/uci"; }
 called() { grep -qxF "$1" "$root/tmp/calls"; }
 # The line in /tmp/calls of the first call that starts with $1.
@@ -350,6 +356,10 @@ check "it turned the radio off before writing IMEIs" \
 	[ "$(call_line "uci commit glconfig")" -lt "$(call_line "gl_modem -B cpu AT AT+EGMR=1")" ]
 check "the modem has the factory IMEIs" [ "$(cat "$root/tmp/imei7") $(cat "$root/tmp/imei11")" = "$FACTORY1 $FACTORY2" ]
 check "and saved them" [ "$(cat "$root/tmp/saved7") $(cat "$root/tmp/saved11")" = "$FACTORY1 $FACTORY2" ]
+check "GL's eSIM manager has the factory IMEI 1 as its own (F16)" [ "$(esim_imei)" = "$FACTORY1" ]
+check "without a line break, as GL writes it" [ "$(wc -c < "$root/root/esim/imei")" -eq 15 ]
+check "in a file that kept its mode" [ "$(stat -c %a "$root/root/esim/imei")" = 640 ]
+check "and no copy is left" [ ! -e "$root/root/esim/imei.new" ]
 check "GL's system log goes to its file again" [ "$(setting 'system.@system[0].log_file')" = /etc/sys_log ]
 check "and the log service reloaded" called "log reload"
 check "GL's connection check is as GL had it" [ "$(setting kmwan.modem_cpu.disabled)" = 0 ]
@@ -365,7 +375,7 @@ check "Churn's keep file is gone (F12)" [ ! -e "$root/lib/upgrade/keep.d/churn" 
 check "GL's keep file stays" [ -e "$root/lib/upgrade/keep.d/firewall4" ]
 check "sysupgrade.conf keeps only GL's line" [ "$(cat "$root/etc/sysupgrade.conf")" = /etc/dropbear/ ]
 
-echo "== restore.sh without GL's settings saved, with the chains gone, and without a keep file or lines"
+echo "== restore.sh without GL's settings saved, with the chains gone, and without a keep file, lines or the eSIM manager's IMEI"
 mkdir -p "$root/etc/churn"
 set_up
 echo > "$root/etc/churn/kmwan"
@@ -373,8 +383,10 @@ rm "$root/etc/churn/log_file"
 : > "$root/tmp/chains"
 rm "$root/lib/upgrade/keep.d/churn"
 echo /etc/dropbear/ > "$root/etc/sysupgrade.conf"
+rm "$root/root/esim/imei"
 restore && status=0 || status=$?
 check "it exits with 0" [ "$status" -eq 0 ]
+check "it makes no file for the eSIM manager's IMEI" [ ! -e "$root/root/esim/imei" ]
 check "sysupgrade.conf is as it was" [ "$(cat "$root/etc/sysupgrade.conf")" = /etc/dropbear/ ]
 check "GL's connection check has no setting, as before" [ -z "$(grep '^kmwan\.' "$root/tmp/uci")" ]
 check "GL's system log stays off" [ -z "$(setting 'system.@system[0].log_file')" ]
@@ -391,6 +403,7 @@ check "it exits with 1" [ "$status" -eq 1 ]
 check "it says why" printed "Can't read /etc/churn/factory."
 check "airplane mode is as it was" [ "$(setting glconfig.general.airplane_mode)" = 0 ]
 check "the modem has the card's IMEIs" [ "$(cat "$root/tmp/imei7") $(cat "$root/tmp/imei11")" = "$CARD1 $CARD2" ]
+check "the eSIM manager's IMEI is as it was" [ "$(esim_imei)" = "$EARLIER1" ]
 check "Churn's folder is kept" [ -e "$root/etc/churn/card" ]
 
 echo "== restore.sh while an overwrite fills"

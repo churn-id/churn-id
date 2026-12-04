@@ -114,6 +114,19 @@ class RemovalTest(
                 }
                 report(Progress.CONNECTION_CHECK_BACK)
             }
+            part("F16") {
+                val esimImei = router.esimImei()
+                if (esimImei == null) {
+                    report(Progress.NO_ESIM_IMEI)
+                } else if (esimImei != start.factory.imei1) {
+                    throw RouterException(
+                        Problem.UNEXPECTED_ANSWER,
+                        "${Router.ESIM_IMEI} doesn't hold the factory IMEI 1 after restore.sh",
+                    )
+                } else {
+                    report(Progress.ESIM_IMEI_FACTORY)
+                }
+            }
             part("F11") {
                 val left = listOfNotNull(
                     router.churnChains().takeIf { it.isNotEmpty() }?.joinToString(" "),
@@ -187,12 +200,29 @@ class RemovalTest(
                 report(Progress.CARD_FILE_MODES_KEPT)
             }
         }
+        // What setting the router up again left there.
+        val esimImei = router.esimImei()
         // The overwrite prints nothing until it ends, and a connection that closes meanwhile fails the command, as
         // does a fill that leaves free space.
         part("H17", "H21") {
             report(Progress.CLEARING_HISTORY)
-            router.clearHistory(keep(start))
+            router.clearHistory(keep(start), esimImei = Imei.random(random, start.factory).imei1)
             report(Progress.CONNECTION_KEPT)
+        }
+        part("H25") {
+            val after = router.esimImei()
+            if (esimImei == null) {
+                report(Progress.NO_ESIM_IMEI)
+            } else if (after == null || after == esimImei || !Imei.isValid(after) ||
+                Imei.tac(after) != Imei.tac(start.factory.imei1)
+            ) {
+                throw RouterException(
+                    Problem.UNEXPECTED_ANSWER,
+                    "${Router.ESIM_IMEI} doesn't hold a new IMEI with the factory TAC after the clearing",
+                )
+            } else {
+                report(Progress.ESIM_IMEI_NEW)
+            }
         }
         // ext4's reserve, which the overwrite sets to 0 while it fills the partition.
         part("H13") {
@@ -263,7 +293,7 @@ class RemovalTest(
         val probe = Probe(random)
         try {
             part("H22", "H23") { router.leaveProbe(probe.kept, probe.deleted, probe.before, probe.after) }
-            clearAgain(start)
+            clearAgain(start, random)
             countProbe(probe)
         } catch (e: Exception) {
             // As far as the router lets it: one that doesn't answer keeps the probe until the next removal test.
@@ -278,7 +308,7 @@ class RemovalTest(
      * Clears the SIM history again, now with the zero files in place, as at every swap after the first: the overwrite
      * fills only the free space, about 512 MB, and turns ext4's journal over, and so takes about a minute.
      */
-    private fun clearAgain(start: RemovalStart) {
+    private fun clearAgain(start: RemovalStart, random: SecureRandom) {
         var free = 0L
         var written = 0L
         var millis = 0L
@@ -287,7 +317,7 @@ class RemovalTest(
             val before = router.overlayWrittenKb()
             report(Progress.CLEARING_HISTORY)
             val started = now()
-            val turnover = router.clearHistory(keep(start))
+            val turnover = router.clearHistory(keep(start), esimImei = Imei.random(random, start.factory).imei1)
             millis = now() - started
             written = router.overlayWrittenKb() - before - turnover
         }

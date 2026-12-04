@@ -538,6 +538,45 @@ Not used:
   interleave with its own (inferred). They stay a fallback if the API
   changes.
 
+### The eSIM manager's IMEI and network use
+
+The eSIM manager keeps an IMEI of its own in `/root/esim/imei`, 15 digits
+without a line break (verified). `/etc/init.d/esim_lpa` never touches the
+file, so the eSIM manager writes it itself, from the modem's IMEI 1 when it
+finds the file missing at its start (inferred): our router's file was
+once dated 44 s after the newest file of the firmware image, which is
+where the clock starts on a router with an empty overlay, as after a
+factory reset, and after the upgrade to 4.10.4 it held the IMEI 1 of the
+card in use then (both seen on our router). Whether it reads the file
+again later or keeps what it read at its start we don't know, so after a
+clearing it may use the new IMEI only from the next power-on (inferred).
+
+On 4.10.4 we watched the eSIM manager's commands, the file and its
+connections while a profile was enabled, while GL's eSIM page loaded and
+while a profile on the built-in eSIM was online (seen on our router, not
+yet in an issue):
+
+- Enabling a profile wrote nothing to the file, and the eSIM manager sent
+  nothing while the profile didn't get online.
+- Each load of GL's eSIM page has the eSIM manager run
+  `curl -s -k -X POST https://esimcontrol.eiotclub.com/api/sdk/v1` with a
+  `GetEIDInfo` request that holds the chip's EID, with TLS certificate
+  checks off (`-k`). Its other commands were the ubus call above.
+- Once a profile on the built-in eSIM was online, the eSIM manager
+  connected to `esimcontrol.eiotclub.com` on port 1887, through the VPN on
+  our router, with a framing of its own and payloads it encrypts itself,
+  and pinged that server every 30 s. The program holds a format for
+  requests with `imei=`, a nonce and a time, so it most likely sends its
+  IMEI there (inferred). Its log, its commands and what it sent the chip
+  held no IMEI, and the file stayed as it was.
+- With a card in the SIM 2 tray online, the eSIM manager sent nothing,
+  and GL's eSIM page can't be used then.
+
+Under rule 6 no profile on the built-in eSIM is used, so the file most
+likely never leaves the router (inferred). It still named an earlier card
+there, which is why the clearing gives it a random IMEI (design.md,
+section 7, and router-tests.md, H24 and H25).
+
 ## The SIM 1 tray
 
 Churn never uses slot 1, but a card in the SIM 1 tray registers at every
@@ -575,6 +614,7 @@ earlier cards. On our Mudi 7, GL kept it in these files (verified):
 | `/etc/config/cellular/history_apn_database.json` | `{"apns": [...]}`, with an object per card holding `iccid`, `apn`, `ip_type` and `cid`: the APN that worked |
 | `/root/esim/db/<32 digits>` | The eSIM manager's record of a chip, one file per chip: `{"records": {...}}`, with a member per profile, named by its ICCID and holding `iccid`, `ac_code`, `apn` and `oplmn`, which were empty |
 | `/root/esim/log.txt` | The eSIM manager's log, which names profiles by ICCID |
+| `/root/esim/imei` | The eSIM manager's own IMEI, 15 digits without a line break: the modem's IMEI 1 when the eSIM manager last found the file missing (inferred; "eSIM profiles" above) |
 
 GL stores a 19-digit ICCID with a trailing `F` and a 20-digit one without,
 so the app compares ICCIDs without the `F`s. The current card is the one
@@ -599,7 +639,10 @@ so the app compares ICCIDs without the `F`s. The current card is the one
    mode 644, as is GL's `slot_map.json`, which Churn never writes
    (verified, #153). It deletes each eSIM record file that doesn't name
    the current card, and empties `log.txt`, which the eSIM manager goes
-   on writing to (verified). A card file or record that doesn't parse,
+   on writing to (verified). If `/root/esim/imei` is there, it writes the
+   IMEI it was given into it the same way, as GL writes it, without a line
+   break: at step 3 and at setup a random one with the factory IMEI 1's
+   TAC (design.md, section 7). A card file or record that doesn't parse,
    or an APN history without its `apns` list, stops the clearing, since
    it may still name earlier cards. Steps 1 and 3 stop before that, when
    the check of H4 finds a file in another format, as after a firmware
@@ -837,7 +880,7 @@ last time within 2 minutes of when the file was written). The reads use
 | `/etc/churn/version` | 600 | The version code of the app whose step 3 last ran to its end, as a decimal number on one line. Written last, so only there after a swap; without it, the app counts the router as version 1 |
 | `/etc/churn/log_file` | 600 | GL's `system.@system[0].log_file` as it was before the app first deleted it. Only there after the app has deleted it |
 | `/etc/churn/kmwan` | 600 | GL's `kmwan.modem_cpu.disabled` as it was before step 3 first turned GL's connection check off for the SIM, or an empty line if it wasn't set. Only there after that |
-| `/etc/churn/restore.sh` | 700 | Shipped in the app's assets. Takes the lock, turns airplane mode on and checks that the radio is off, writes the IMEIs from `factory`, reads them back and saves them, deletes `card`, sets `log_file` back from Churn's copy and deletes the copy, waits for a free-space overwrite still running, deletes `/overlay/churn-zeros`, the link to it and any fill files, sets `kmwan.modem_cpu.disabled` back from Churn's copy and deletes the copy, then removes Churn's firewall rules, deletes the keep file and, last, deletes `/etc/churn/` itself |
+| `/etc/churn/restore.sh` | 700 | Shipped in the app's assets. Takes the lock, turns airplane mode on and checks that the radio is off, writes the IMEIs from `factory`, reads them back and saves them, deletes `card`, writes the factory IMEI 1 to the eSIM manager's `/root/esim/imei` if it is there, sets `log_file` back from Churn's copy and deletes the copy, waits for a free-space overwrite still running, deletes `/overlay/churn-zeros`, the link to it and any fill files, sets `kmwan.modem_cpu.disabled` back from Churn's copy and deletes the copy, then removes Churn's firewall rules, deletes the keep file and, last, deletes `/etc/churn/` itself |
 | `/etc/churn/zeros` | – | Link to `/overlay/churn-zeros`, made by the free-space overwrite |
 | `/etc/nftables.d/churn.nft` | 644 | Churn's firewall rules, from `Router.firewallRules` |
 | `/lib/upgrade/keep.d/churn` | 644 | Churn's keep file: a comment line, then `/etc/churn/`, `/etc/nftables.d/churn.nft` and its own path, one per line |

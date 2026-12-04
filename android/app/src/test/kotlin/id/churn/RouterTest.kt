@@ -65,7 +65,7 @@ class RouterTest {
         assertStops("uci get gl_timer.reboot.enable: $error") { router.scheduledReboot() }
         assertStops("uci get network.vpn_to_main: $error") { router.killSwitchSettings() }
         // Before it deletes anything, with the log perhaps still on.
-        assertStops("uci get system.@system[0].log_file: $error") { router.clearHistory(CURRENT_CARD) }
+        assertStops("uci get system.@system[0].log_file: $error") { router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI) }
         assertTrue(fake.commands.none { it.startsWith("rm ") })
     }
 
@@ -153,7 +153,7 @@ class RouterTest {
     fun clearsTheSimHistoryButTheCurrentCard() {
         fake.recordCards(OLD_CARD, OLD_CARD_20, CURRENT_CARD)
         fake.files["/etc/sys_log.old"] = "user.info Diag_Lib[1]: iccid[$OLD_CARD]\n".toByteArray()
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertTrue(router.flashLogOff())
         assertNull(fake.files["/etc/sys_log"])
         assertNull(fake.files["/etc/sys_log.old"])
@@ -168,16 +168,37 @@ class RouterTest {
     }
 
     @Test
+    fun clearingGivesTheEsimManagerTheNewImeiAsGlWritesIt() {
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
+        // 15 digits without a line break, through a copy that keeps the file's mode, owner and group.
+        assertArrayEquals(NEW_ESIM_IMEI.toByteArray(), fake.files[FakeRouter.ESIM_IMEI])
+        // The earlier card's IMEI is left in the free space, which the overwrite fills.
+        assertTrue(fake.freeSpaceOverwritten)
+    }
+
+    @Test
+    fun clearingMakesNoFileForTheEsimManagersImei() {
+        fake.files.remove(FakeRouter.ESIM_IMEI)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
+        assertNull(fake.files[FakeRouter.ESIM_IMEI])
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun clearingTakesOnlyAValidImeiForTheEsimManager() {
+        router.clearHistory(CURRENT_CARD, "356090217654320")
+    }
+
+    @Test
     fun clearingGivesWhatTheJournalsTurnoverWrote() {
         // Which the removal test leaves out of what the fill wrote.
-        assertEquals(fake.journalTurnoverKb, router.clearHistory(CURRENT_CARD))
-        assertEquals(0L, router.clearHistory(CURRENT_CARD, overwrite = false))
+        assertEquals(fake.journalTurnoverKb, router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI))
+        assertEquals(0L, router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI, overwrite = false))
     }
 
     @Test
     fun turnsTheLogOffBeforeDeletingIt() {
         // An open file keeps its data on the flash after it is deleted.
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         val off = fake.commands.indexOfFirst { it.startsWith("uci delete 'system.@system[0].log_file'") }
         val reload = fake.commands.indexOf("/etc/init.d/log reload")
         val delete = fake.commands.indexOf("rm -f '/etc/sys_log' '/etc/sys_log.old'")
@@ -191,7 +212,7 @@ class RouterTest {
         fake.logFile = "/etc/messages"
         fake.files["/etc/messages"] = LOG_LINES
         fake.files["/etc/messages.old"] = LOG_LINES
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertNull(fake.files["/etc/messages"])
         assertNull(fake.files["/etc/messages.old"])
     }
@@ -202,7 +223,7 @@ class RouterTest {
         fake.logFile = null
         fake.files["/etc/churn/log_file"] = "/etc/messages\n".toByteArray()
         fake.files["/etc/messages"] = LOG_LINES
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertNull(fake.files["/etc/messages"])
     }
 
@@ -213,7 +234,7 @@ class RouterTest {
         fake.files["/etc/sys_log /etc/config.old"] = LOG_LINES
         // A file in place of GL's settings folder, which the path would name if it were split in two.
         fake.files["/etc/config"] = LOG_LINES
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertNull(fake.files["/etc/sys_log /etc/config"])
         assertNull(fake.files["/etc/sys_log /etc/config.old"])
         assertNotNull(fake.files["/etc/config"])
@@ -225,7 +246,7 @@ class RouterTest {
         fake.logFile = "/etc/it's;log"
         fake.files["/etc/it's;log"] = LOG_LINES
         fake.files["/etc/it's;log.old"] = LOG_LINES
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertNull(fake.files["/etc/it's;log"])
         assertNull(fake.files["/etc/it's;log.old"])
     }
@@ -234,14 +255,14 @@ class RouterTest {
     fun overwritesTheFreeSpaceLast() {
         // Only then is everything it deleted in the free space.
         fake.recordCards(OLD_CARD, CURRENT_CARD)
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertTrue("/overlay/churn-fill." in fake.commands.last())
     }
 
     @Test
     fun clearsTheSimHistoryWithoutTheOverwriteIfAsked() {
         fake.recordCards(OLD_CARD, CURRENT_CARD)
-        router.clearHistory(CURRENT_CARD, overwrite = false)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI, overwrite = false)
         assertTrue(router.flashLogOff())
         assertEquals(setOf(CURRENT_CARD), fake.cardsInSimMap)
         assertFalse(fake.freeSpaceOverwritten)
@@ -250,19 +271,19 @@ class RouterTest {
     @Test
     fun matchesTheCurrentCardWithOrWithoutItsTrailingF() {
         fake.recordCards(OLD_CARD, CURRENT_CARD)
-        router.clearHistory(CURRENT_CARD.removeSuffix("F"))
+        router.clearHistory(CURRENT_CARD.removeSuffix("F"), NEW_ESIM_IMEI)
         assertEquals(setOf(CURRENT_CARD), fake.cardsInSimMap)
         assertEquals(setOf(CURRENT_CARD), fake.cardsInApnHistory)
         assertEquals(setOf(CURRENT_CARD), fake.cardsInEsimRecords)
         fake.recordCards(OLD_CARD, CURRENT_CARD.removeSuffix("F"))
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertEquals(setOf(CURRENT_CARD.removeSuffix("F")), fake.cardsInSimMap)
     }
 
     @Test
     fun clearsEveryCardWithoutACurrentOne() {
         fake.recordCards(OLD_CARD, CURRENT_CARD)
-        router.clearHistory(keepIccid = null)
+        router.clearHistory(keepIccid = null, esimImei = NEW_ESIM_IMEI)
         assertEquals(emptySet<String>(), fake.cardsInSimMap)
         assertEquals(emptySet<String>(), fake.cardsInApnHistory)
         assertEquals(emptySet<String>(), fake.cardsInEsimRecords)
@@ -270,11 +291,11 @@ class RouterTest {
 
     @Test
     fun savesTheLogSettingOnlyOnce() {
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertArrayEquals("/etc/sys_log\n".toByteArray(), fake.files["/etc/churn/log_file"])
         // As after a firmware upgrade that turned the log back on: restore.sh still puts back what came before Churn.
         fake.logFile = "/etc/messages"
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertTrue(router.flashLogOff())
         assertArrayEquals("/etc/sys_log\n".toByteArray(), fake.files["/etc/churn/log_file"])
     }
@@ -283,7 +304,7 @@ class RouterTest {
     fun leavesALogThatIsOffAsItIs() {
         fake.logFile = null
         fake.recordCards(OLD_CARD, CURRENT_CARD)
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertNull(fake.files["/etc/churn/log_file"])
         assertTrue(fake.commands.none { "uci delete" in it || "log reload" in it })
         assertEquals(setOf(CURRENT_CARD), fake.cardsInSimMap)
@@ -298,7 +319,7 @@ class RouterTest {
         fake.cardFileModes[FakeRouter.APN_HISTORY] = "-rw-r----- 0 50"
         val modes = mapOf(FakeRouter.SIM_MAP to "-rw------- 0 0", FakeRouter.APN_HISTORY to "-rw-r----- 0 50")
         assertEquals(modes, router.cardFileModes())
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertEquals(setOf(CURRENT_CARD), fake.cardsInSimMap)
         assertEquals(setOf(CURRENT_CARD), fake.cardsInApnHistory)
         assertEquals(modes, router.cardFileModes())
@@ -307,7 +328,7 @@ class RouterTest {
     @Test
     fun rewritesOnlyCardFilesThatChange() {
         fake.recordCards(CURRENT_CARD)
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertTrue(fake.commands.none { "cat > /etc/config/cellular/" in it })
     }
 
@@ -316,7 +337,7 @@ class RouterTest {
         // As in a format of another firmware, which may still name earlier cards.
         fake.recordCards(OLD_CARD, CURRENT_CARD)
         fake.files[FakeRouter.SIM_MAP] = "{ \"$OLD_CARD\": ".toByteArray()
-        assertStops("/etc/config/cellular/sim_map.json doesn't parse") { router.clearHistory(CURRENT_CARD) }
+        assertStops("/etc/config/cellular/sim_map.json doesn't parse") { router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI) }
         assertArrayEquals("{ \"$OLD_CARD\": ".toByteArray(), fake.files[FakeRouter.SIM_MAP])
         assertFalse(fake.freeSpaceOverwritten)
     }
@@ -326,7 +347,7 @@ class RouterTest {
         fake.recordCards(OLD_CARD, CURRENT_CARD)
         fake.files[FakeRouter.APN_HISTORY] = """{"history": [{"iccid": "$OLD_CARD"}]}""".toByteArray()
         assertStops("/etc/config/cellular/history_apn_database.json has no apns list") {
-            router.clearHistory(CURRENT_CARD)
+            router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         }
         assertFalse(fake.freeSpaceOverwritten)
     }
@@ -337,14 +358,14 @@ class RouterTest {
         val record = fake.files.keys.first { it.startsWith(FakeRouter.ESIM_DB) }
         fake.files[record] = "{\"records\": ".toByteArray()
         // Its name is the chip's EID.
-        assertStops("A record in /root/esim/db doesn't parse") { router.clearHistory(CURRENT_CARD) }
+        assertStops("A record in /root/esim/db doesn't parse") { router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI) }
         assertTrue(record in fake.files)
         assertFalse(fake.freeSpaceOverwritten)
     }
 
     @Test
     fun clearsWithoutCardFiles() {
-        router.clearHistory(CURRENT_CARD)
+        router.clearHistory(CURRENT_CARD, NEW_ESIM_IMEI)
         assertTrue(fake.freeSpaceOverwritten)
     }
 
@@ -786,5 +807,8 @@ class RouterTest {
 
         /** A valid pair with the fake router's TAC and spacing. */
         val PAIR = ImeiPair("356090213059463", "356090213059539")
+
+        /** The IMEI that the clearing gives the eSIM manager: a random one, as at step 3. */
+        const val NEW_ESIM_IMEI = "356090217654327"
     }
 }

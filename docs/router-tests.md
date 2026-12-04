@@ -166,6 +166,8 @@ router with no SIM and no profile enabled on the built-in eSIM:
    - the zero files and their link gone, and their space free (F10);
    - GL's `kmwan.modem_cpu.disabled` setting as Churn's copy had it
      (F15);
+   - the factory IMEI 1 in GL's eSIM manager's IMEI file, if it is there
+     (F16);
    - and Churn's firewall rules and their chains gone (F11).
 5. It reads the ICCIDs and IMSIs that GL's card files, the eSIM manager's
    records and log, and GL's system log name, with what `logread` wrote
@@ -185,6 +187,8 @@ router with no SIM and no profile enabled on the built-in eSIM:
    and the clearing has to end on the same SSH connection (H17), with its
    fill leaving at most 64 kB free, which the overwrite checks itself
    (H21). It then checks:
+   - that the eSIM manager's IMEI file, if it is there, holds a new IMEI
+     with the factory TAC (H25);
    - that ext4's reserve is as before the clearing (H13);
    - that GL's card files and the eSIM manager's records parse (H14);
    - that about 512 MB are free, with the zero files' folder holding the
@@ -564,6 +568,8 @@ and 10.
 | H21 | The overwrite's fill leaves at most 64 kB of the overlay free | verified (#210) | The overwrite prints the free space after its fill and fails above 64 kB, at the removal test's clearings as at every swap | 2 |
 | H22 | After a clearing, the raw partition holds no copy of the name of a file deleted before its overwrite, such as the EID that names an eSIM record | verified (#174); before the overwrite turned ext4's journal over, our router still held such a name after the second clearing (#122) | The removal test's probe: a file named by 32 made-up digits, deleted after a sync before the second clearing; afterwards, its name is counted on the raw partition, which has to hold the name of the probe's other file | 2 |
 | H23 | After a clearing, the raw partition holds no copy of what a small file, such as Churn's record of a card, held before it was written anew | verified (#122) | The removal test's probe: a file with made-up lines as in Churn's record of a card, written anew through a new file before the second clearing; afterwards, its old lines are counted on the raw partition, which has to hold the new ones | 2 |
+| H24 | GL's eSIM manager keeps an IMEI of its own in `/root/esim/imei`, 15 digits without a line break. It writes the modem's IMEI 1 there when it finds the file missing, as after a factory reset or a firmware upgrade, and otherwise leaves the file alone, also when a profile is enabled or goes online and when GL's eSIM page loads | inferred; seen on 4.10.4, after the upgrade from 4.10.0 and while we watched the eSIM manager | Read the file after a factory reset or an upgrade and compare it with the IMEI 1 that the modem had at that boot; enable a profile on the built-in eSIM, go online over it and load the eSIM page, and compare the file and its time with before | 4 |
+| H25 | A clearing gives the eSIM manager a new random IMEI with the factory IMEI 1's TAC in `/root/esim/imei`, if the file is there | open | The removal test's first clearing: afterwards the file holds a valid IMEI with the factory TAC that differs from the one before; without the file, H25 stays unconfirmed | 2 |
 
 ## Churn's files and firmware upgrades
 
@@ -586,6 +592,7 @@ From development.md, "Files on the router", and design.md, section 5.
 | F13 | A factory reset deletes `/etc/churn/`, Churn's firewall rules and its zero files | verified (#210) | Factory reset after a swap, and set the router up again (F14). It also resets GL's settings, so only the removal comes after it | 4 |
 | F14 | After a factory reset without `restore.sh`, setup takes the factory IMEIs from the phone's copy, since the modem has the pair Churn last wrote (F5) | verified (#210) | Set the router up after the factory reset: the setup screen says that it took the copy, and the router screen warns until the next swap | 4 |
 | F15 | `restore.sh` then sets GL's `kmwan.modem_cpu.disabled` back from Churn's copy, or deletes it for an empty copy, and deletes the copy | verified (#210) | Run it, then compare the setting with the copy read before; the copy goes with the folder (tier 2) | 2 |
+| F16 | `restore.sh` then writes the factory IMEI 1 to the eSIM manager's `/root/esim/imei`, if the file is there, as GL writes it, 15 digits without a line break | open | Run it, then compare the file with the factory IMEI 1; without the file, F16 stays unconfirmed (tier 2) | 2 |
 
 ## Swaps
 

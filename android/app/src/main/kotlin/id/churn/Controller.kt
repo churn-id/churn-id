@@ -297,7 +297,7 @@ class Controller(private val context: Context) {
         // Turns the flash log off and clears the SIM history that built up before Churn. The first overwrite of the
         // free space takes minutes, so it waits for the first swap's step 3, and setup takes seconds.
         clearingEsimLog()
-        router.clearHistory(keepIccid, overwrite = false)
+        router.clearHistory(keepIccid, esimImei = Imei.random(SecureRandom(), factory).imei1, overwrite = false)
     }
 
     fun refresh() = job(R.string.reading) { showRouter() }
@@ -1154,6 +1154,9 @@ class Controller(private val context: Context) {
             Progress.CONNECTION_CHECK_RESTARTED -> R.string.progress_connection_check_restarted
             Progress.CONNECTION_CHECK_BACK -> R.string.progress_connection_check_back
             Progress.SWITCHING_AGAIN -> R.string.progress_switching_again
+            Progress.ESIM_IMEI_FACTORY -> R.string.progress_esim_imei_factory
+            Progress.NO_ESIM_IMEI -> R.string.progress_no_esim_imei
+            Progress.ESIM_IMEI_NEW -> R.string.progress_esim_imei_new
         },
         *args,
     )

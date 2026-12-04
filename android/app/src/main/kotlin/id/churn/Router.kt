@@ -737,19 +737,22 @@ class Router(private val shell: Shell) {
     /**
      * Removes the record GL keeps of past SIMs on the flash: it turns GL's system log to the flash off (saving the
      * original setting first, so [restoreFactoryImeis] can put it back), deletes the log files, keeps only the card
-     * with [keepIccid] in GL's card files and the eSIM manager's records, empties the eSIM log, and with [overwrite]
-     * overwrites the free space so that deleted copies can't be read from the raw partition. [keepIccid] is a card's
-     * ICCID, with or without the `F`s the modem pads it with, or null to keep none; GL records the current card again
-     * when it next goes online. A card file or eSIM record that is there but doesn't parse stops the clearing.
-     * development.md, "Clearing the SIM history", explains what and why. Returns the kB that the overwrite's turnover
-     * of ext4's journal wrote, which the removal test leaves out of what the fill wrote, or 0 without [overwrite].
+     * with [keepIccid] in GL's card files and the eSIM manager's records, empties the eSIM log, puts [esimImei] in
+     * place of the eSIM manager's own IMEI, and with [overwrite] overwrites the free space so that deleted copies can't
+     * be read from the raw partition. [keepIccid] is a card's ICCID, with or without the `F`s the modem pads it with,
+     * or null to keep none; GL records the current card again when it next goes online. A card file or eSIM record
+     * that is there but doesn't parse stops the clearing. development.md, "Clearing the SIM history", explains what and
+     * why. Returns the kB that the overwrite's turnover of ext4's journal wrote, which the removal test leaves out of
+     * what the fill wrote, or 0 without [overwrite].
      */
-    fun clearHistory(keepIccid: String?, overwrite: Boolean = true): Long {
+    fun clearHistory(keepIccid: String?, esimImei: String, overwrite: Boolean = true): Long {
+        require(Imei.isValid(esimImei))
         val keep = keepIccid?.let(::iccidKey)
         deleteLogs(turnFlashLogOff())
         pruneSimMap(SIM_MAP, keep)
         pruneApnHistory(APN_HISTORY, keep)
         pruneEsimRecords(keep)
+        replaceEsimImei(esimImei)
         return if (overwrite) overwriteFreeSpace() else 0
     }
 
@@ -823,6 +826,18 @@ class Router(private val shell: Shell) {
         }
         if (readFile("$ESIM/log.txt") != null) run(": > $ESIM/log.txt").check("empty the eSIM log")
     }
+
+    /**
+     * Puts [imei] in place of the IMEI that GL's eSIM manager keeps in [ESIM_IMEI], if the file is there: the modem's
+     * IMEI 1 as it was when the eSIM manager last found the file missing (H24), so most likely an earlier card's.
+     * Written as GL writes it, 15 digits without a line break.
+     */
+    private fun replaceEsimImei(imei: String) {
+        if (readFile(ESIM_IMEI) != null) writeFile(ESIM_IMEI, imei.toByteArray())
+    }
+
+    /** The IMEI that GL's eSIM manager keeps, for the removal test; null without its file. Read privately. */
+    fun esimImei(): String? = readFile(ESIM_IMEI)?.toString(Charsets.US_ASCII)?.trim()
 
     /**
      * Overwrites the overlay's free space with zeros, so that copies of deleted files left in it can't be read from
@@ -1518,6 +1533,9 @@ class Router(private val shell: Shell) {
 
         /** The folder of the eSIM manager's records, a file per chip. */
         const val ESIM_RECORDS = "$ESIM/db"
+
+        /** The file in which the eSIM manager keeps an IMEI of its own. */
+        const val ESIM_IMEI = "$ESIM/imei"
 
         /**
          * The removal test's probe: a folder on the overlay's partition beside the zero files' folder, outside the
