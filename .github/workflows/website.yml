@@ -14,9 +14,23 @@ permissions:
 # Deploys one at a time; a newer push replaces a run still waiting.
 concurrency: pages
 
+# Two jobs, as in GitHub's docs. In a single job, deploy-pages can miss the
+# artifact uploaded just before it, and a rerun then uploads a second one,
+# which deploy-pages refuses. A rerun of a failed Deploy reuses Build's.
 jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: website
+
   deploy:
     name: Deploy
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -25,11 +39,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: website
-
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
