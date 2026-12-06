@@ -1,6 +1,6 @@
 Churn is an Android phone app for the GL.iNet Mudi 7 (GL-E5800) travel router. It guides you through the process of swapping the router SIM card in a privacy-preserving way, by changing the router's IMEIs (the device numbers the mobile network sees). Together with its rules, this keeps your mobile carrier from building a location history that leads back to you.
 
-Whenever your phone is on, the mobile network knows roughly where it is, and your carrier records that together with your SIM and the phone's IMEI. Changing the SIM regularly cuts this history into short pieces, but they only stay apart if the IMEI changes too and no piece includes your home, your work or other places you return to. Ordinary phones can't change their IMEI, but the Mudi 7 can.
+Whenever your phone is on, the mobile network knows roughly where it is, and your carrier records that together with your SIM and the phone's IMEI. Changing the SIM regularly cuts this history into short pieces, but they only stay apart if the IMEI changes too and no piece includes your home, your work or other places you return to. Ordinary phones can't change their IMEI, but the Mudi 7 can, so you go online through it with your phone's SIM off.
 
 Churn stops the router's IMEI from linking your old SIM to your new one, and it clears the list of earlier SIMs that the router's firmware keeps. It doesn't hide where the router is while it's online, what you do online or the accounts you use, who bought a SIM, or that the device is a Mudi 7. It only helps together with a VPN.
 
