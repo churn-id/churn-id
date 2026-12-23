@@ -46,7 +46,7 @@ these claims with the test, built or planned, for each on a real router.
   key fingerprint on first use and refuse a changed key unless the user
   accepts it again. Keep the password in the Android Keystore.
 - The app reads a command's answer once the command has ended. In sshj
-  0.41.2, a session channel's window is 2 MB, and sshj opens it again
+  0.50.0, a session channel's window is 2 MB, and sshj opens it again
   only as the app reads, so a router that has sent 2 MB would wait until
   the command's timeout. The app has sshj open the window as data comes
   in, and sshj then keeps up to 16 MB of each of the command's outputs

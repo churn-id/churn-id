@@ -63,19 +63,15 @@ android {
     }
 
     packaging {
-        // Each Bouncy Castle jar carries these files. Its license is the same in each, and the APK keeps one copy.
+        // Bouncy Castle and asn-one both carry this OSGi manifest, which Android doesn't read.
         resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
-        resources.pickFirsts += "META-INF/LICENSE.md"
     }
 }
 
 dependencies {
     implementation("com.hierynomus:sshj:0.50.0")
-    // sshj also brings Bouncy Castle's bcpkix and bcutil, which must match
-    // bcprov's version. Bouncy Castle's BOM puts all three on one version.
-    implementation(platform("org.bouncycastle:bc-jdk18on-bom:1.87"))
-    // Comes with sshj; ChurnApp registers its provider.
-    implementation("org.bouncycastle:bcprov-jdk18on")
+    // sshj leaves Bouncy Castle to the app. ChurnApp registers its provider.
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is only a stub in unit tests.
