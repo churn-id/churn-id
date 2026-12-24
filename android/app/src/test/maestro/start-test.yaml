@@ -1,0 +1,19 @@
+# Opens ITEM, one of a debug build's tests, from the router screen's menu and taps START, with OK where the app asks
+# first. Android asks for the notification permission at the first test or step.
+appId: id.churn
+---
+- runFlow:
+    file: menu.yaml
+    env:
+      ITEM: ${ITEM}
+- tapOn: ${START}
+- runFlow:
+    when:
+      visible: OK
+    commands:
+      - tapOn: OK
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - tapOn: Allow

@@ -1,0 +1,9 @@
+# From a test that passed back to the router screen: Back is the button below Run it again, not Android's own.
+appId: id.churn
+---
+- tapOn:
+    text: Back
+    below: Run it again
+- extendedWaitUntil:
+    visible: Router
+    timeout: 120000

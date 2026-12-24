@@ -1,0 +1,20 @@
+# Shares the coverage file and the debug log as a pass by hand does, so that the shares' code counts too, and leaves
+# Android's share sheet without picking an app: the script takes both files from the app's own files. Share coverage
+# first adds the counts so far to the coverage file.
+appId: id.churn
+---
+- runFlow:
+    file: menu.yaml
+    env:
+      ITEM: Share coverage
+- assertNotVisible: Churn couldn't add the counts so far to the coverage file.*
+- waitForAnimationToEnd
+- pressKey: Back
+- runFlow:
+    file: menu.yaml
+    env:
+      ITEM: Debug log
+- tapOn: Share
+- waitForAnimationToEnd
+- pressKey: Back
+- assertVisible: Router

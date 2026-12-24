@@ -1,0 +1,10 @@
+# About shows the SHA-256 of the APK's files apart from META-INF, which has to be SHA256, the one that the draft
+# release's notes give for CI's coverage build.
+appId: id.churn
+---
+- runFlow:
+    file: menu.yaml
+    env:
+      ITEM: About
+- assertVisible: ".*${SHA256}.*"
+- tapOn: Close

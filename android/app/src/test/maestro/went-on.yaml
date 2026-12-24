@@ -1,0 +1,6 @@
+# The power cycle test went on after a power-on: Go on, which shows while it waits, has gone.
+appId: id.churn
+---
+- extendedWaitUntil:
+    notVisible: Go on
+    timeout: 60000

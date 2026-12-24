@@ -1,0 +1,9 @@
+# Waits for a debug build's test to stop, for up to TIMEOUT milliseconds, and checks that its last line is PASSED. A
+# test that stopped shows Run it again, or with the router not put back, Put the router back or Set the router up
+# again.
+appId: id.churn
+---
+- extendedWaitUntil:
+    visible: Run it again|Put the router back|Set the router up again
+    timeout: ${TIMEOUT}
+- assertVisible: ✓ ${PASSED}

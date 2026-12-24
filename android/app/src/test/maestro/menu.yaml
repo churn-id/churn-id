@@ -1,0 +1,5 @@
+# Taps ITEM in the app's menu, which the action bar's overflow button opens.
+appId: id.churn
+---
+- tapOn: More options
+- tapOn: ${ITEM}

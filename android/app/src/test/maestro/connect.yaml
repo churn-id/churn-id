@@ -1,0 +1,24 @@
+# The coverage build, freshly installed, meets the router (release-tests.md, section 2, step 1). The person types the
+# admin password, which Maestro would otherwise write into its logs. FINGERPRINTS is a regex of the router's key
+# fingerprints, which ssh-keyscan printed on the computer. The script opens the app: Maestro's launchApp would grant it
+# every permission it asks for, so that Android wouldn't ask for the notification permission as it does a user.
+appId: id.churn
+---
+- tapOn: I understand
+# Any error of the Connect screen, such as the Network permission's (C4), is a warning.
+- extendedWaitUntil:
+    visible: "A router Churn doesn't know yet|Warning: .*"
+    timeout: 600000
+- assertVisible: ".*(${FINGERPRINTS}).*"
+- tapOn: Trust
+- extendedWaitUntil:
+    visible: Router|Set up the router
+    timeout: 120000
+- runFlow:
+    when:
+      visible: Set up the router
+    commands:
+      - tapOn: Set up
+      - extendedWaitUntil:
+          visible: Router
+          timeout: 120000

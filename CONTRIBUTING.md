@@ -94,8 +94,8 @@ artifacts, so ours expire after a day. CI also checks the spelling of the
 Markdown files, the app's source and F-Droid's store listing in `fastlane/`
 with cspell (word list in `cspell.json`), lints the Markdown files with
 markdownlint-cli2 (`.markdownlint.json`) and lints `restore.sh`, the test
-script below and `android/install-coverage.sh` with ShellCheck
-(`-S warning`). After the build,
+script below, the coverage pass's script and `android/install-coverage.sh`
+with ShellCheck (`-S warning`). After the build,
 `RouterScriptsTest` has written the scripts in `Router`'s companion to
 `android/app/build/router-scripts/`, as the app sends them. CI lints the
 shell scripts there with ShellCheck too and checks the firewall rules

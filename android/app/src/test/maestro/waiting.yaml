@@ -1,0 +1,7 @@
+# Waits for the power cycle test to shut the router down and wait for the next power-on with Go on, or to stop.
+appId: id.churn
+---
+- extendedWaitUntil:
+    visible: Go on|Run it again|Put the router back
+    timeout: 1800000
+- assertVisible: Go on

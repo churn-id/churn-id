@@ -63,6 +63,38 @@ be gone. Before the uninstall, share the coverage file from Share
 coverage in the menu, along with the debug log, and share it once more at
 the end of the run.
 
+A script runs section 2 of the pass, the router tests:
+`android/app/src/test/sh/coverage-pass.sh` installs the coverage build anew,
+as `android/install-coverage.sh` does, and taps through the app with the
+[Maestro](https://docs.maestro.dev) flows in `android/app/src/test/maestro/`,
+which check what each screen shows. On the computer, it tells you what only
+you can do, such as typing the router's admin password, which Maestro would
+keep in its logs, and switching the router on. At the end it puts the
+coverage file into the reports' folder, `~/coverage` unless you give it
+another, with the debug log next to it, which the zip leaves out, and runs
+`restore.sh` over SSH. It turns Maestro's analytics and update check off.
+Maestro installs two apps of its own on the phone, which drive its screen.
+The phone stays on the router's cable, so adb reaches it over Wireless
+debugging, in Developer options, on a Wi-Fi network of the computer's own.
+With adb from the SDK's platform-tools, which Android Studio keeps in
+`~/Android/Sdk`, and the address and port that Wireless debugging shows:
+
+```sh
+nmcli device wifi hotspot ssid churn-pass password <password>
+export PATH="$HOME/Android/Sdk/platform-tools:$PATH"
+adb connect <address:port>
+cd ~/churn-pass/android
+sh app/src/test/sh/coverage-pass.sh 2
+```
+
+If the phone refuses the connection, pair the computer first with
+`adb pair` and the address, port and code of Pair device with pairing code.
+If adb loses the phone while a flow waits, as when the phone's Wi-Fi drops,
+the script connects again, or asks for the address that Wireless debugging
+shows then, and repeats the flow. The phone's Wi-Fi sends while adb talks to
+it, which the script avoids while you switch the router on. Check once, with
+Wireless debugging on, what the RF meter shows of the phone alone.
+
 For the reports, put the files that the run shared into one folder, such as
 `~/coverage`, with their names, which begin with `churn-coverage-` and end
 in `.txt`. Then run this from the worktree's `android/`:
