@@ -75,7 +75,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is only a stub in unit tests.
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
 }
 
 // ChecksTest reads docs/router-tests.md, and RulesTest the rules in README.md, docs/design.md and strings.xml, so a
