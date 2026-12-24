@@ -70,7 +70,7 @@ android {
 }
 
 dependencies {
-    implementation("com.hierynomus:sshj:0.41.2")
+    implementation("com.hierynomus:sshj:0.50.0")
     // sshj also brings Bouncy Castle's bcpkix and bcutil, which must match
     // bcprov's version. Bouncy Castle's BOM puts all three on one version.
     implementation(platform("org.bouncycastle:bc-jdk18on-bom:1.87"))
